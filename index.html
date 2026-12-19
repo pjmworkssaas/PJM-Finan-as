@@ -1750,7 +1750,7 @@ function famBlock(){
   if(f.role==='member'){
     h+='<p class="small muted" style="margin-top:0">Você usa os dados de <b>'+esc(f.owner_email||'o dono da licença')+'</b>. Todos veem e editam os mesmos dados.</p><div class="btnrow"><button class="btn danger" onclick="app.famLeave()">Sair da família</button></div>';
   }else{
-    var ms=f.members||[],max=f.max||2;
+    var ms=f.members||[],max=f.max||4;
     h+='<p class="small muted" style="margin-top:0">Você é o dono. Pessoas na família: <b>'+(ms.length+1)+' de '+max+'</b>. Todos veem e editam os mesmos dados; só você convida e remove.</p>';
     ms.forEach(function(m,i){h+='<div class="btnrow"><span class="small" style="flex:1;align-self:center">'+esc(m.email||'')+'</span><button class="btn danger" onclick="app.famRemove('+i+')">Remover</button></div>';});
     h+=ms.length+1<max?'<div class="btnrow"><button class="btn" onclick="app.famInvite()">Gerar código de convite</button><button class="btn" onclick="app.famRefresh()">Atualizar</button></div><div id="fam_code" class="small" style="margin-top:8px"></div>':'<p class="small muted">A família está completa.</p><div class="btnrow"><button class="btn" onclick="app.famRefresh()">Atualizar</button></div>';
