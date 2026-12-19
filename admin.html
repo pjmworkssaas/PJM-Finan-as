@@ -235,7 +235,7 @@ function detail(i){
     if(r.o&&r.st!=='cancelado'&&r.st!=='aguardando_pgto')btn.push('<button class="btn s d" data-a="reembolso" data-v="'+i+'">Marcar reembolso</button>');
   }
   if(r.l)btn.push('<button class="btn s" data-a="pessoas" data-v="'+i+'">Alterar nº de pessoas</button>');
-  var kv=[['Situação','<span class="st '+r.st+'">'+STAT[r.st]+'</span>'],['Cliente',esc(r.nome)],['E-mail',esc(r.email)],['WhatsApp',esc(r.whats||'—')],['Valor',r.valor==null?'—':brl(r.valor)],['Forma',esc(r.forma)],['Compra',fdate(r.data)],['Pedido',esc(r.o?r.o.id:'—')],['Chave',esc(r.l?r.l.chave:'—')],['Pessoas na licença',esc(r.l?String(r.l.max_membros||2):'—')],['Conta que ativou',esc(r.conta)],['Ativada em',fdate(r.l&&r.l.activated_at)],['Obs.',esc(r.l&&r.l.obs||'—')]];
+  var kv=[['Situação','<span class="st '+r.st+'">'+STAT[r.st]+'</span>'],['Cliente',esc(r.nome)],['E-mail',esc(r.email)],['WhatsApp',esc(r.whats||'—')],['Valor',r.valor==null?'—':brl(r.valor)],['Forma',esc(r.forma)],['Compra',fdate(r.data)],['Pedido',esc(r.o?r.o.id:'—')],['Chave',esc(r.l?r.l.chave:'—')],['Pessoas na licença',esc(r.l?String(r.l.max_membros||4):'—')],['Conta que ativou',esc(r.conta)],['Ativada em',fdate(r.l&&r.l.activated_at)],['Obs.',esc(r.l&&r.l.obs||'—')]];
   modal('<h2>'+esc(r.nome)+'</h2>'+kv.map(function(x){return '<div class="item rowf" style="justify-content:space-between"><span class="mut sm">'+x[0]+'</span><span>'+x[1]+'</span></div>';}).join('')+
    '<div class="rowf" style="margin:12px 0">'+btn.join('')+'</div><h3>Histórico</h3><div class="tl">'+(ev.length?ev.map(function(e){return '<div><i>'+fdate(e.at)+'</i>'+esc(evName(e.kind))+' <span class="mut">'+esc(e.detail||'')+'</span></div>';}).join(''):'<div class="mut">Sem eventos registrados.</div>')+'</div>'+
    '<div class="rowf" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-a="close">Fechar</button></div>');
@@ -252,7 +252,7 @@ function noteForm(n,date){
   if(n)document.getElementById('nt').value=n.tipo;
 }
 function manualForm(){
-  modal('<h2>Nova licença manual</h2><p class="mut sm">Para presente, suporte ou cliente que pagou fora do site. A chave é criada na hora.</p><label>Nome</label><input id="mn"><div class="row2"><div><label>E-mail</label><input id="me" type="email"></div><div><label>WhatsApp (com 55 e DDD)</label><input id="mw" inputmode="tel"></div></div><label>Pessoas na licença (dono incluso, 1 a 20)</label><input id="mp" type="number" min="1" max="20" value="2"><label>Observação</label><input id="mo"><div class="err" id="ne"></div>'+
+  modal('<h2>Nova licença manual</h2><p class="mut sm">Para presente, suporte ou cliente que pagou fora do site. A chave é criada na hora.</p><label>Nome</label><input id="mn"><div class="row2"><div><label>E-mail</label><input id="me" type="email"></div><div><label>WhatsApp (com 55 e DDD)</label><input id="mw" inputmode="tel"></div></div><label>Pessoas na licença (dono incluso, 1 a 20)</label><input id="mp" type="number" min="1" max="20" value="4"><label>Observação</label><input id="mo"><div class="err" id="ne"></div>'+
    '<div class="rowf" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="savemanual">Criar licença</button></div>');
 }
 var AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -286,7 +286,7 @@ var A={
     patch('licenses',r.l.id,{status:'disponivel',user_id:null,activated_at:null}).then(function(){return logEv(r.o&&r.o.id,'liberada','era da conta '+r.conta,r.l.id);}).then(function(){return done('Chave liberada');}).catch(erro);},
   reembolso:function(v){var r=ROWS[v];if(!confirm('Marcar como reembolsado e desativar a licença? (O dinheiro é devolvido pelo Mercado Pago.)'))return;
     patch('orders',r.o.id,{status:'reembolsado'}).then(function(){return r.l?patch('licenses',r.l.id,{status:'cancelada'}):0;}).then(function(){return logEv(r.o.id,'reembolsado',brl(r.o.valor),r.l&&r.l.id);}).then(function(){return done('Reembolso registrado');}).catch(erro);},
-  pessoas:function(v){var r=ROWS[v];if(!r||!r.l)return;var n=parseInt(prompt('Quantas pessoas (dono incluso) esta licença pode ter? De 1 a 20.',r.l.max_membros||2),10);
+  pessoas:function(v){var r=ROWS[v];if(!r||!r.l)return;var n=parseInt(prompt('Quantas pessoas (dono incluso) esta licença pode ter? De 1 a 20.',r.l.max_membros||4),10);
     if(isNaN(n))return;if(n<1||n>20){alert('Digite um número de 1 a 20.');return;}
     patch('licenses',r.l.id,{max_membros:n}).then(function(){return done('Limite atualizado para '+n+' pessoa'+(n>1?'s':''));}).catch(erro);},
   nmon:function(v){var p=S.nm.split('-').map(Number),d=new Date(p[0],p[1]-1+Number(v),1);S.nm=d.getFullYear()+'-'+p2(d.getMonth()+1);render();},
@@ -316,7 +316,7 @@ var A={
     var blob=new Blob(['\ufeff'+out.map(function(l){return l.map(q).join(';');}).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='notas-fiscais-'+S.nm+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);},
   manual:function(){manualForm();},
-  savemanual:function(){var k=newKey(),n=document.getElementById('mn').value.trim(),e=document.getElementById('me').value.trim(),w=document.getElementById('mw').value.replace(/\D/g,''),o=document.getElementById('mo').value.trim(),mp=Math.max(1,Math.min(20,parseInt(document.getElementById('mp').value,10)||2));
+  savemanual:function(){var k=newKey(),n=document.getElementById('mn').value.trim(),e=document.getElementById('me').value.trim(),w=document.getElementById('mw').value.replace(/\D/g,''),o=document.getElementById('mo').value.trim(),mp=Math.max(1,Math.min(20,parseInt(document.getElementById('mp').value,10)||4));
     if(!n){document.getElementById('ne').textContent='Informe o nome.';return;}
     api('/rest/v1/licenses',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({chave:k,email:e||null,nome:n,max_membros:mp,obs:(o?o+' · ':'')+'manual'+(w?' · WhatsApp '+w:'')})}).then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);var l=r.json[0];return logEv(null,'licenca_manual',n+' · '+k,l.id).then(function(){return load();}).then(function(){render();
