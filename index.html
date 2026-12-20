@@ -240,6 +240,56 @@ body.gate-on .fab{display:none!important}
 .scopebar button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px 6px;border-radius:9px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .scopebar button.on{background:var(--primary);color:#fff}
 @media(max-width:720px){.scopebar.on{order:3;width:100%;margin-top:8px}}
+/* ---- organização geral (dez/2026): abas, títulos, botões e espaço do + Gasto ---- */
+.wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.subtabs .fchip,.filters .fchip{white-space:nowrap;flex:none}
+.fchip.paid:not(.on){border-color:var(--green);color:var(--green)}
+.sechead{margin:22px 0 10px}
+.sechead h2.sec{margin:0!important}
+#main>.sechead:first-child,.subtabs+.sechead,.btnrow+.sechead{margin-top:0}
+.cards.tots{margin-bottom:14px}
+.card.hl{border-color:var(--primary);background:var(--blue-bg)}
+.card.hl .lb{color:var(--blue)}
+.card.bad{border-color:var(--red)}
+.icard .acts .push{margin-left:auto}
+.donebar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+.list.dim .icard{opacity:.8}
+h2.sec.mhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dayhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px 0}
+.btn:focus-visible,.fchip:focus-visible,.tab:focus-visible,.bck:focus-visible,.icon:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (hover:hover){
+  .btn:hover{border-color:var(--primary)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger:hover{background:var(--red-bg)}
+  .fchip:hover{border-color:var(--primary)}
+  .tab:not(.on):hover{background:var(--bg);color:var(--text)}
+}
+@media (max-width:720px){
+  .subtabs{flex-wrap:wrap;overflow:visible}
+  .btn.sm{min-height:36px}
+  .fchip{min-height:34px}
+  .cards.tots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cards.tots .card{padding:12px}
+  .cards.tots .vl{font-size:19px}
+  .cards.tots .sub{font-size:12px}
+  .cards.tots .span2{grid-column:1/-1}
+}
+/* calculadora comum */
+.bcwrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:12px;align-items:start}
+.bcdisp{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px;text-align:right;margin-bottom:12px;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end}
+.bcexpr{color:var(--muted);font-size:17px;word-break:break-all;min-height:24px}
+.bcres{font-size:22px;font-weight:700;word-break:break-all;font-variant-numeric:tabular-nums}
+.bcres.big{font-size:36px;font-weight:800;letter-spacing:-.02em}
+.bckeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bck{height:60px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:22px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.bck:active{transform:scale(.96)}
+.bck.fn{color:var(--primary);font-size:20px}
+.bck.op{background:var(--blue-bg);color:var(--blue);font-size:26px}
+.bck.eq{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);font-size:26px}
+.bcacts{display:flex;justify-content:flex-end;margin-top:10px}
+#bc_hist>div{padding:7px 0;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
+#bc_hist>div:last-child{border-bottom:0}
+@media (max-width:720px){.bcwrap{grid-template-columns:1fr}.bck{height:64px}}
 @media print{#tabs,.noprint,.btn,header,#stor{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
@@ -275,7 +325,7 @@ var DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 var DOWF=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 var IN_TYPES={salario:'Salário',transferencia:'Transferência recebida',pagamento:'Pagamento recebido',outro:'Outra entrada'};
 var BILL_CATS={divida:'Dívida',contrato:'Contrato realizado',plano:'Plano contratado',fixa:'Dívida fixa',pontual:'Dívida pontual'};
-var BILL_TABS=[['divida','Dívidas','🏦'],['contrato','Contratos','📄'],['plano','Planos','📦'],['fixa','Fixas','🔁'],['pontual','Pontuais','📌'],['pagos','Pagamentos feitos','✅']];
+var BILL_TABS=[['divida','Dívidas','🏦'],['contrato','Contratos','📄'],['plano','Planos','📦'],['fixa','Fixas','🔁'],['pontual','Pontuais','📌'],['pagos','Pagas','✅']];
 var TABS=[['painel','🏠','Painel'],['cal','📅','Calendário'],['entradas','💵','Entradas'],['contas','🧾','Contas'],['quitar','🎯','Quitar dívidas'],['rel','📊','Relatórios'],['negocio','💼','Meu negócio'],['buscar','🔍','Buscar'],['calc','🧮','Calculadora'],['cartoes','💳','Cartões'],['bancos','🏦','Bancos'],['poup','🐷','Poupança'],['notif','🔔','Notificações'],['sup','🎧','Suporte']];
 var NICON={cadastro:'📝',pagamento:'💸',recebimento:'💰',encerrada:'🔒',concretizada:'✅',marcacao:'📌',alerta:'⚠️',deposito:'🐷',saque:'💸'};
 
@@ -453,11 +503,11 @@ function afterRec(k,it){
   var one=it.recorrencia!=='mensal';
   var ty=one?'concretizada':'encerrada';
   var title=k==='out'?(one?'Conta concretizada':'Conta encerrada'):(one?'Entrada concretizada':'Entrada finalizada');
-  notify(ty,title,it.nome+' — '+doneLabel(k,it).toLowerCase());
+  notify(ty,title,it.nome+' — '+doneLabel(k,it).toLowerCase()+(k==='out'?' · agora está em Contas → Pagas':''));
 }
 function registerRec(k,id,n,dataReal,valor,obs,accId){
   var it=findItem(k,id);if(!it)return;
-  var r={id:uid(),n:n,dataReal:dataReal,valor:valor,obs:obs||''};r[keyOf(k)]=id;
+  var r={id:uid(),n:n,dataReal:dataReal,valor:valor,obs:obs||'',ts:Date.now()};r[keyOf(k)]=id;
   var ac=accId&&db.accounts.find(function(a){return a.id===accId;});
   if(ac){r.accId=ac.id;db.settings.lastAcc=ac.id;db.accountTx.push({id:uid(),accId:ac.id,tipo:k==='out'?'saque':'deposito',valor:valor,data:dataReal,obs:it.nome+parcelInfo(it,n),recId:r.id});}
   recsOf(k).push(r);
@@ -634,11 +684,11 @@ function itemCard(k,it){
   }
   var nxt=nx?'<div class="sub">Próximo: <b>'+fmtDate(nx.date)+'</b>'+(it.recorrencia==='mensal'&&it.parcelas>0?' (parcela '+nx.n+'/'+it.parcelas+')':'')+'</div>':'';
   var b='';
-  if(nx)b+='<button class="btn sm primary" onclick="app.pay(\''+k+'\',\''+it.id+'\','+nx.n+')">'+(inn?'Receber próximo':'Pagar próxima')+'</button>';
+  if(nx)b+='<button class="btn sm primary" onclick="app.pay(\''+k+'\',\''+it.id+'\','+nx.n+')">'+(inn?'Receber próximo':(it.recorrencia==='mensal'?'✔ Pagar parcela':'✔ Pagar dívida'))+'</button>';
   if(it.recorrencia==='mensal')b+='<button class="btn sm" onclick="app.toggleExp(\''+it.id+'\')">'+(ui.expanded[it.id]?'Ocultar parcelas':'Ver parcelas')+'</button>';
   b+='<button class="btn sm" onclick="app.edit(\''+k+'\',\''+it.id+'\')">Editar</button>';
   b+=it.encerrada?'<button class="btn sm" onclick="app.reopen(\''+k+'\',\''+it.id+'\')">Reabrir</button>':(!st.done||it.recorrencia!=='unica'?'<button class="btn sm" onclick="app.close(\''+k+'\',\''+it.id+'\')">Encerrar</button>':'');
-  b+='<button class="btn sm danger" onclick="app.del(\''+k+'\',\''+it.id+'\')">Excluir</button>';
+  b+='<button class="btn sm danger push" onclick="app.del(\''+k+'\',\''+it.id+'\')">Excluir</button>';
   var exp='';
   if(ui.expanded[it.id]){
     var up=(it.parcelas>0||it.encerrada)?'9999-12-31':addMonths(todayISO(),12);
@@ -665,10 +715,10 @@ function alertBanner(){
 }
 
 /* ---------- telas ---------- */
-var ui={tab:'painel',month:todayISO().slice(0,7),billTab:'divida',inFilter:'todos',selDay:todayISO(),expanded:{},svExpanded:{},calcTab:'simples'};
+var ui={tab:'painel',month:todayISO().slice(0,7),billTab:'divida',inFilter:'todos',selDay:todayISO(),expanded:{},svExpanded:{},calcTab:'basica',pagosFilter:'todas',showDone:false};
 
 /* ---------- calculadora financeira ---------- */
-var CALC_MODES=[['simples','Juros simples'],['compostos','Juros compostos'],['parcela','Parcelamento'],['porcento','Porcentagem']];
+var CALC_MODES=[['basica','🧮 Calculadora'],['simples','Juros simples'],['compostos','Juros compostos'],['parcela','Parcelamento'],['porcento','Porcentagem']];
 
 /* ---------- relatórios ---------- */
 function ymAdd(ym,n){var p=ym.split('-').map(Number);var d=new Date(p[0],p[1]-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1);}
@@ -756,10 +806,91 @@ function exportForDB(){
   var tables={};Object.keys(db).forEach(function(k){if(Array.isArray(db[k]))tables[k]=db[k];});
   saveFile('fine-gestor-banco-de-dados-'+todayISO()+'.json',JSON.stringify({schema:'fine-gestor',version:1,exportedAt:new Date().toISOString(),tables:tables,settings:db.settings},null,1));
 }
+/* ---------- calculadora comum (botões e teclado) ---------- */
+var bc={expr:'',hist:[],justEq:false};
+var BC_OPS={'+':1,'−':1,'×':2,'÷':2};
+function bcTokens(e){
+  var t=[],num='';
+  for(var i=0;i<e.length;i++){var c=e[i];
+    if(BC_OPS[c]){if(num===''&&(c==='−')&&(!t.length||BC_OPS[t[t.length-1]])){num='-';continue;}if(num!==''){t.push(num);num='';}t.push(c);}
+    else num+=c;}
+  if(num!=='')t.push(num);
+  return t;
+}
+function bcNum(s){if(s==='-'||s==='')return NaN;return parseFloat(String(s).replace(',','.'));}
+function bcEval(e){
+  var t=bcTokens(e);while(t.length&&BC_OPS[t[t.length-1]])t.pop();
+  if(!t.length)return null;
+  var out=[],ops=[];
+  function ap(){var o=ops.pop(),b=out.pop(),a=out.pop();out.push(o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:a/b);}
+  for(var i=0;i<t.length;i++){var x=t[i];
+    if(BC_OPS[x]){while(ops.length&&BC_OPS[ops[ops.length-1]]>=BC_OPS[x])ap();ops.push(x);}
+    else{var n=bcNum(x);if(isNaN(n))return null;out.push(n);}}
+  while(ops.length)ap();
+  var r=out[0];if(!isFinite(r))return NaN;
+  return Math.round(r*1e10)/1e10;
+}
+function bcFmt(n){
+  if(n===null)return '0';if(isNaN(n))return 'Erro';
+  var neg=n<0,a=Math.abs(n),p=String(a).split('.');
+  var int=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (neg?'−':'')+int+(p[1]?','+p[1]:'');
+}
+function bcShow(e){return e.replace(/-(?=\d|,)/g,'−').replace(/(\d+)(,\d*)?/g,function(m,i,d){return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(d||'');});}
+function bcLastNum(e){var m=e.match(/-?[\d,]+$/);return m?m[0]:'';}
+function bcPress(k){
+  var e=bc.expr,last=e.slice(-1);
+  if(k==='C'){bc.expr='';bc.justEq=false;}
+  else if(k==='⌫'){bc.expr=bc.justEq?'':e.slice(0,-1);bc.justEq=false;}
+  else if(k==='='){var r=bcEval(e);if(r===null)return bcDraw('Conta incompleta');if(isNaN(r))return bcDraw('Não dá para dividir por zero');bc.hist.unshift(bcShow(e)+' = '+bcFmt(r));if(bc.hist.length>6)bc.hist.length=6;bc.expr=String(r).replace('.',',');bc.justEq=true;}
+  else if(BC_OPS[k]){bc.justEq=false;
+    if(e===''){if(k==='−')bc.expr='-';}
+    else if(BC_OPS[last])bc.expr=e.slice(0,-1)+k;
+    else if(last!=='-')bc.expr=e+k;}
+  else if(k==='%'){var n=bcLastNum(e);if(!n||n==='-')return;var before=e.slice(0,e.length-n.length),op=before.slice(-1),v=bcNum(n),base=bcEval(before.slice(0,-1)),res;
+    res=(op==='+'||op==='−')&&base!==null&&!isNaN(base)?base*v/100:v/100;bc.expr=before+String(Math.round(res*1e10)/1e10).replace('.',',');bc.justEq=false;}
+  else if(k==='±'){var n2=bcLastNum(e);if(!n2)return;var bf=e.slice(0,e.length-n2.length);bc.expr=bf+(n2[0]==='-'?n2.slice(1):'-'+n2);bc.justEq=false;}
+  else if(k===','){if(bc.justEq){e='';bc.justEq=false;}var cur=bcLastNum(e);if(cur.indexOf(',')>=0)return;bc.expr=e+(cur===''||cur==='-'?'0,':',');}
+  else{if(bc.justEq){e='';bc.justEq=false;}var cn=bcLastNum(e);if(cn.replace(/[-,]/g,'').length>=15)return;if(cn==='0'||cn==='-0')e=e.slice(0,-1);bc.expr=e+k;}
+  bcDraw();
+}
+function bcDraw(err){
+  var ex=$('#bc_expr'),rs=$('#bc_res');if(!ex)return;
+  ex.textContent=bc.expr?bcShow(bc.expr):'\u00a0';
+  var r=bcEval(bc.expr);
+  rs.textContent=err?err:bc.justEq?bcFmt(r):(bc.expr?'= '+bcFmt(r):'0');
+  rs.classList.toggle('big',!!bc.justEq||!bc.expr);
+  var hl=$('#bc_hist');if(hl)hl.innerHTML=bc.hist.length?bc.hist.map(function(x){return '<div>'+esc(x)+'</div>';}).join(''):'<div class="muted">As contas que você fizer aparecem aqui.</div>';
+}
+function viewBasica(){
+  var K=[['C','fn'],['⌫','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['±','fn'],['0'],[','],['=','eq']];
+  return '<div class="bcwrap"><div class="card bcalc"><div class="bcdisp"><div id="bc_expr" class="bcexpr">&nbsp;</div><div id="bc_res" class="bcres big">0</div></div>'+
+    '<div class="bckeys">'+K.map(function(k){return '<button type="button" class="bck'+(k[1]?' '+k[1]:'')+'" data-k="'+k[0]+'" aria-label="'+({'⌫':'Apagar','C':'Limpar','÷':'Dividir','×':'Multiplicar','−':'Subtrair','+':'Somar','±':'Trocar sinal'}[k[0]]||k[0])+'">'+k[0]+'</button>';}).join('')+'</div>'+
+    '<div class="bcacts"><button class="btn sm" id="bc_copy">📋 Copiar resultado</button></div></div>'+
+    '<div class="card bchist"><div class="lb">Últimas contas</div><div id="bc_hist"></div><p class="small muted" style="margin:10px 0 0">No computador, dá para digitar pelo teclado: números, + − * /, Enter e Esc.</p></div></div>';
+}
+function wireBasica(){
+  bcDraw();
+  $('#main').querySelectorAll('.bck').forEach(function(b){b.addEventListener('click',function(){bcPress(b.getAttribute('data-k'));});});
+  $('#bc_copy').addEventListener('click',function(){
+    var r=bcEval(bc.expr),txt=r===null||isNaN(r)?'0':String(r).replace('.',',');
+    try{navigator.clipboard.writeText(txt).then(function(){toast('Resultado copiado: '+txt);},function(){toast('Resultado: '+txt);});}catch(e){toast('Resultado: '+txt);}
+  });
+}
+document.addEventListener('keydown',function(e){
+  if(ui.tab!=='calc'||ui.calcTab!=='basica'||overlay||e.ctrlKey||e.metaKey||e.altKey)return;
+  var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+  var m={'*':'×','x':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','Delete':'C','%':'%',',':',','.':','};
+  var k=/^[0-9]$/.test(e.key)?e.key:m[e.key];
+  if(!k)return;e.preventDefault();bcPress(k);
+});
+
 function viewCalc(){
-  var h='<h2 class="sec" style="margin-top:0">Calculadora financeira</h2>'+
+  var h='<h2 class="sec" style="margin-top:0">Calculadora</h2>'+
     '<div class="subtabs">'+CALC_MODES.map(function(m){return '<button class="fchip'+(ui.calcTab===m[0]?' on':'')+'" onclick="app.calcTab(\''+m[0]+'\')">'+m[1]+'</button>';}).join('')+'</div>';
-  if(ui.calcTab==='simples'){
+  if(ui.calcTab==='basica'){
+    h+=viewBasica();
+  }else if(ui.calcTab==='simples'){
     h+='<div class="card">'+fld('Capital inicial (R$)','<input class="calc-in" id="c_si_cap" inputmode="decimal" placeholder="0,00">')+
       fld('Taxa de juros (% ao mês)','<input class="calc-in" id="c_si_tax" inputmode="decimal" placeholder="0,00">')+
       fld('Tempo (meses)','<input class="calc-in" id="c_si_tempo" inputmode="decimal" placeholder="0">')+
@@ -798,6 +929,7 @@ function calcPorcento(){
   $('#c_pt_out').innerHTML='<div class="lb">'+label+'</div><div class="vl">'+brl(r)+'</div>';
 }
 function wireCalc(){
+  if(ui.calcTab==='basica')return wireBasica();
   var map={simples:calcSimples,compostos:calcCompostos,parcela:calcParcela,porcento:calcPorcento};
   var fn=map[ui.calcTab];if(!fn)return;
   fn();
@@ -1280,19 +1412,23 @@ function viewEntradas(){
 
 function viewContas(){
   var h='<div class="subtabs">'+BILL_TABS.map(function(t){
-    var c=t[0]==='pagos'?db.payments.length:db.bills.filter(function(b){return b.categoria===t[0]&&inScope(b);}).length;
-    return '<button class="fchip'+(ui.billTab===t[0]?' on':'')+'" onclick="app.setBillTab(\''+t[0]+'\')">'+t[2]+' '+t[1]+' ('+c+')</button>';
+    var c=t[0]==='pagos'?db.payments.length:db.bills.filter(function(b){return b.categoria===t[0]&&inScope(b)&&!itemStats('out',b).done;}).length;
+    return '<button class="fchip'+(ui.billTab===t[0]?' on':'')+(t[0]==='pagos'?' paid':'')+'" onclick="app.setBillTab(\''+t[0]+'\')">'+t[2]+' '+t[1]+' ('+c+')</button>';
   }).join('')+'</div>';
   if(ui.billTab==='pagos')return h+viewPagos();
   var cat=ui.billTab;var label=BILL_CATS[cat];
-  var list=db.bills.filter(function(b){return b.categoria===cat&&inScope(b);});
-  var monthly=0,remaining=0;
-  list.forEach(function(b){
+  var all=db.bills.filter(function(b){return b.categoria===cat&&inScope(b);});
+  var list=[],done=[];
+  var fixMes=0,parcRest=0,unicas=0,atraso=0,today=todayISO();
+  all.forEach(function(b){
     var st=itemStats('out',b);
-    if(!st.done&&b.recorrencia==='mensal')monthly+=Number(b.valor);
-    if(st.remaining)remaining+=st.remaining;
+    if(st.done){done.push(b);return;}
+    list.push(b);
+    if(b.recorrencia==='mensal'){fixMes+=Number(b.valor);if(b.parcelas>0&&st.remaining)parcRest+=st.remaining;}
+    else if(st.remaining)unicas+=st.remaining;
+    occFor('out',b,today).forEach(function(o){if(!o.rec&&o.status==='late')atraso+=Number(b.valor);});
   });
-  h+='<div class="sechead"><h2 class="sec" style="margin-top:0">'+BILL_TABS.filter(function(t){return t[0]===cat;})[0][1]+'</h2><button class="btn primary" onclick="app.newItem(\'out\',{categoria:\''+cat+'\',recorrencia:\''+defRec('out',cat)+'\'})">+ Nova '+label.toLowerCase()+'</button></div>';
+  h+='<div class="sechead"><h2 class="sec">'+BILL_TABS.filter(function(t){return t[0]===cat;})[0][1]+'</h2><button class="btn primary" onclick="app.newItem(\'out\',{categoria:\''+cat+'\',recorrencia:\''+defRec('out',cat)+'\'})">+ Nova '+label.toLowerCase()+'</button></div>';
   var budget=Number(db.budgets[cat]||0);
   if(budget>0){
     var r=monthRange(ui.month);
@@ -1301,25 +1437,50 @@ function viewContas(){
     h+='<div class="banner '+(over?'bad':'ok')+'"><div>'+(over?'⚠️':'✅')+' Orçamento de '+MESES[Number(ui.month.split('-')[1])-1]+': <b>'+brl(monthTot)+'</b> de '+brl(budget)+(over?' — passou do limite':'')+'</div></div>';
   }
   if(list.length){
-    h+='<div class="cards" style="margin-bottom:14px"><div class="card"><div class="lb">Compromisso mensal</div><div class="vl">'+brl(monthly)+'</div><div class="sub">Somando os itens ativos que se repetem todo mês</div></div><div class="card"><div class="lb">Restante a pagar</div><div class="vl">'+brl(remaining)+'</div><div class="sub">Somando parcelas ainda não pagas (itens com fim)</div></div></div>';
+    h+='<div class="cards tots">'+
+      '<div class="card"><div class="lb">🔁 Fixas (por mês)</div><div class="vl">'+brl(fixMes)+'</div><div class="sub">Contas que se repetem todo mês'+(parcRest>0?' · parcelados: faltam '+brl(parcRest)+' até o fim':'')+'</div></div>'+
+      '<div class="card"><div class="lb">📌 Únicas (a pagar)</div><div class="vl">'+brl(unicas)+'</div><div class="sub">Contas de uma vez só, ainda não pagas</div></div>'+
+      '<div class="card hl'+(atraso>0?'':' span2')+'"><div class="lb">Σ Total das dívidas</div><div class="vl">'+brl(fixMes+unicas)+'</div><div class="sub">Fixas do mês + únicas a pagar</div></div>'+
+      (atraso>0?'<div class="card bad"><div class="lb">⚠️ Em atraso</div><div class="vl neg">'+brl(atraso)+'</div><div class="sub">Vencimentos que já passaram sem pagamento</div></div>':'')+
+      '</div>';
     h+='<div class="list">'+list.map(function(b){return itemCard('out',b);}).join('')+'</div>';
-  }else h+='<div class="empty">Nada cadastrado em “'+label+'”. Use o botão acima para cadastrar.</div>';
+  }else h+='<div class="empty">'+(done.length?'Tudo pago em “'+label+'”. 🎉 Os pagamentos estão em <b>✅ Pagas</b>.':'Nada cadastrado em “'+label+'”. Use o botão acima para cadastrar.')+'</div>';
+  if(done.length){
+    h+='<div class="donebar"><button class="btn sm" onclick="app.toggleDone()">'+(ui.showDone?'Ocultar':'Mostrar')+' quitadas e encerradas ('+done.length+')</button><button class="btn sm" onclick="app.setBillTab(\'pagos\')">Ver pagas ✅</button></div>';
+    if(ui.showDone)h+='<div class="list dim">'+done.map(function(b){return itemCard('out',b);}).join('')+'</div>';
+  }
   return h;
 }
+function payKind(b){return b.recorrencia==='mensal'?'fixa':'unica';}
 function viewPagos(){
-  var rows=db.payments.slice().sort(function(a,b){return a.dataReal<b.dataReal?1:a.dataReal>b.dataReal?-1:0;});
-  var h='<div class="sechead"><h2 class="sec" style="margin-top:0">Pagamentos feitos</h2><button class="btn" onclick="app.newItem(\'out\',{categoria:\'pontual\',recorrencia:\'unica\'})">+ Registrar pagamento avulso</button></div>';
-  if(!rows.length)return h+'<div class="empty">Os pagamentos que você marcar como pagos aparecem aqui.</div>';
-  var total=rows.reduce(function(s,r){return s+Number(r.valor);},0);
-  h+='<div class="sub" style="margin-bottom:10px">Total pago: <b>'+brl(total)+'</b> em '+plural(rows.length,'pagamento','pagamentos')+'</div>';
-  var groups={};rows.forEach(function(r){var m=r.dataReal.slice(0,7);(groups[m]=groups[m]||[]).push(r);});
-  Object.keys(groups).sort().reverse().forEach(function(m){
-    var g=groups[m];var pp=m.split('-').map(Number);
-    h+='<h2 class="sec">'+MESES[pp[1]-1]+' de '+pp[0]+' · '+brl(g.reduce(function(s,r){return s+Number(r.valor);},0))+'</h2><div class="list">';
-    g.forEach(function(r){
-      var b=findItem('out',r.billId);if(!b)return;
-      var d=parseD(r.dataReal);
-      h+='<div class="row st-paid"><div class="dt"><b>'+pad(d.getDate())+'</b><small>'+MES3[d.getMonth()]+'</small></div><div class="info"><div class="nm">▼ '+esc(b.nome)+'</div><div class="sub">'+esc(BILL_CATS[b.categoria])+esc(parcelInfo(b,r.n))+(r.obs?' · '+esc(r.obs):'')+'</div></div><div class="amt out">− '+brl(r.valor)+'</div><div class="stat"><span class="pill st-paid">Pago</span></div><div class="act"><button class="btn sm" onclick="app.undo(\'out\',\''+b.id+'\','+r.n+')">Desfazer</button></div></div>';
+  var f=ui.pagosFilter||'todas';
+  var all=db.payments.map(function(r){return {r:r,b:findItem('out',r.billId)};}).filter(function(x){return x.b;});
+  var tFix=0,tUni=0;all.forEach(function(x){if(payKind(x.b)==='fixa')tFix+=Number(x.r.valor);else tUni+=Number(x.r.valor);});
+  var rows=all.filter(function(x){return f==='todas'||(f==='fixas'?payKind(x.b)==='fixa':payKind(x.b)==='unica');});
+  rows.sort(function(a,b){if(a.r.dataReal!==b.r.dataReal)return a.r.dataReal<b.r.dataReal?1:-1;return (b.r.ts||0)-(a.r.ts||0);});
+  var h='<div class="sechead"><h2 class="sec">✅ Pagas</h2><button class="btn" onclick="app.newItem(\'out\',{categoria:\'pontual\',recorrencia:\'unica\'})">+ Registrar pagamento avulso</button></div>';
+  if(!all.length)return h+'<div class="empty">Quando você tocar em <b>✔ Pagar dívida</b>, ela sai da lista e aparece aqui, organizada por data e hora.</div>';
+  h+='<div class="cards tots">'+
+    '<div class="card hl span2"><div class="lb">Total pago</div><div class="vl pos">'+brl(tFix+tUni)+'</div><div class="sub">'+plural(all.length,'pagamento','pagamentos')+'</div></div>'+
+    '<div class="card"><div class="lb">🔁 Fixas pagas</div><div class="vl">'+brl(tFix)+'</div></div>'+
+    '<div class="card"><div class="lb">📌 Únicas pagas</div><div class="vl">'+brl(tUni)+'</div></div></div>';
+  h+='<div class="filters">'+[['todas','Todas'],['fixas','🔁 Fixas'],['unicas','📌 Únicas']].map(function(x){return '<button class="fchip'+(f===x[0]?' on':'')+'" onclick="app.pagosFilter(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
+  if(!rows.length)return h+'<div class="empty">Nenhum pagamento nesse filtro.</div>';
+  var months={},order=[];
+  rows.forEach(function(x){var m=x.r.dataReal.slice(0,7);if(!months[m]){months[m]=[];order.push(m);}months[m].push(x);});
+  order.forEach(function(m){
+    var g=months[m];var pp=m.split('-').map(Number);
+    h+='<h2 class="sec mhead"><span>'+MESES[pp[1]-1]+' de '+pp[0]+'</span><span class="muted">'+brl(g.reduce(function(s,x){return s+Number(x.r.valor);},0))+'</span></h2><div class="list">';
+    var curDay='';
+    g.forEach(function(x){
+      var r=x.r,b=x.b,d=parseD(r.dataReal),k=payKind(b);
+      if(r.dataReal!==curDay){curDay=r.dataReal;h+='<div class="dayhead">'+DOWF[d.getDay()]+', '+fmtDate(r.dataReal)+'</div>';}
+      var hora=r.ts?(function(t){return pad(t.getHours())+':'+pad(t.getMinutes());})(new Date(r.ts)):'';
+      h+='<div class="row st-paid"><div class="dt"><b>'+pad(d.getDate())+'</b><small>'+MES3[d.getMonth()]+'</small></div>'+
+        '<div class="info"><div class="nm">'+esc(b.nome)+'</div><div class="sub">'+(hora?'🕒 '+hora+' · ':'')+esc(BILL_CATS[b.categoria]||b.categoria)+esc(parcelInfo(b,r.n))+(r.obs?' · '+esc(r.obs):'')+'</div></div>'+
+        '<div class="amt out">− '+brl(r.valor)+'</div>'+
+        '<div class="stat"><span class="pill '+(k==='fixa'?'st-pending':'st-soon')+'">'+(k==='fixa'?'🔁 Fixa':'📌 Única')+'</span></div>'+
+        '<div class="act"><button class="btn sm" title="Volta a dívida para a lista de contas" onclick="app.undo(\'out\',\''+b.id+'\','+r.n+')">Desfazer</button></div></div>';
     });
     h+='</div>';
   });
@@ -2259,6 +2420,8 @@ window.app={
   del:deleteItem,close:closeItem,reopen:reopenItem,
   toggleExp:function(id){ui.expanded[id]=!ui.expanded[id];render();},
   setBillTab:function(t){ui.billTab=t;render();},
+  pagosFilter:function(f){ui.pagosFilter=f;render();},
+  toggleDone:function(){ui.showDone=!ui.showDone;render();},
   setInFilter:function(f){ui.inFilter=f;render();},
   settings:settingsModal,sample:loadSample,
   clearLog:function(){db.notifs=[];save();render();}
