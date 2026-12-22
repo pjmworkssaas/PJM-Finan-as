@@ -290,6 +290,45 @@ h2.sec.mhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #bc_hist>div{padding:7px 0;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
 #bc_hist>div:last-child{border-bottom:0}
 @media (max-width:720px){.bcwrap{grid-template-columns:1fr}.bck{height:64px}}
+/* suporte: central de ajuda, sugestão e avaliação */
+.suphero{background:#14264f;color:#fff;border-left:6px solid var(--primary);border-radius:18px;padding:28px 22px;text-align:center;box-shadow:var(--shadow);margin-bottom:14px}
+.suphero .lb,.supbox .lb{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.suphero .lb{color:#b9c8f0}
+.suphero h2{margin:4px 0 16px;font-size:28px;line-height:1.2;letter-spacing:-.02em}
+.supbusca{display:flex;gap:8px;max-width:680px;margin:0 auto;background:var(--card);border-radius:14px;padding:7px}
+.supbusca input{border:0;background:transparent;flex:1}
+.supbusca:focus-within{outline:3px solid #8fb2ff}.supbusca input:focus{outline:none}
+.supcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.supcat{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:16px;padding:16px;box-shadow:var(--shadow);cursor:pointer}
+.supcat b,.supcat small,.supcat em{display:block}
+.supcat small{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.supcat em{font-style:normal;font-size:13px;font-weight:700;color:var(--primary)}
+.supic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-size:20px}
+.supbox{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.supbox h3{margin:2px 0 4px;font-size:19px}.supbox p{margin:0 0 8px}.supbox a{color:var(--primary)}
+.supfala{border-left:6px solid var(--primary);display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 0}
+.supfala .btn{flex:none;padding:12px 18px}
+.supduo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.supduo .supbox{border-top:4px solid var(--primary);display:flex;gap:12px}
+.supduo .btn{border-color:var(--primary);color:var(--primary);font-weight:700;margin-top:4px}
+.supmsg{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.faq{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:8px}
+.faq summary{cursor:pointer;font-weight:700;padding:12px 14px}.faq p{margin:0;padding:0 14px 14px}
+.stars{color:#e8930c;letter-spacing:1px;white-space:nowrap}.stars i{font-style:normal;color:var(--border)}
+.starpick{border:0;padding:0;margin:0 0 14px;text-align:center}.starpick legend{font-weight:700;margin:0 auto}
+.starpick div{display:flex;justify-content:center}.starpick small{color:var(--muted)}
+.starpick label{position:relative;cursor:pointer;font-size:42px;line-height:1;padding:6px;color:var(--border);border-radius:10px}
+.starpick label.on{color:#f5a50b}
+.starpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.starpick label:focus-within{outline:2px solid var(--primary)}
+.supcat:focus-visible,.faq summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (hover:hover){.supcat:hover{border-color:var(--primary)}}
+@media (max-width:900px){.supcats{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .suphero{padding:22px 14px}.suphero h2{font-size:23px}
+  .supcats{gap:8px}.supcat{flex-direction:column;gap:8px;padding:12px}
+  .supduo{grid-template-columns:1fr}.supfala{flex-direction:column;align-items:stretch}
+}
 @media print{#tabs,.noprint,.btn,header,#stor{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
@@ -936,49 +975,164 @@ function wireCalc(){
   $('#main').querySelectorAll('.calc-in').forEach(function(el){el.addEventListener('input',fn);el.addEventListener('change',fn);});
 }
 
-/* ---------- suporte ---------- */
+/* ---------- suporte: central de ajuda, chamados, sugestões e avaliação ---------- */
 var SUP_EMAIL='pjmworks.saas@gmail.com',SUP_WHATS='5548988012141';
+var NOTAS=['','Muito ruim','Ruim','Regular','Bom','Excelente'];
+/* artigos da ajuda: [id, ícone, título, resumo, [[pergunta, resposta em HTML, só na nuvem?], …]] */
+var AJUDA=[
+['contas','🧾','Contas e pagamentos','Cadastrar, pagar, parcelar e desfazer.',[
+  ['Como cadastro uma conta ou dívida?','Abra <b>Contas</b>, escolha o tipo (Dívidas, Contratos, Planos, Fixas ou Pontuais) e toque em <b>+ Nova</b>. Em Repetição, use “Todo mês” para contas mensais e “Uma vez só” para as avulsas. Se a conta não tem fim, como o aluguel, deixe o número de parcelas vazio.'],
+  ['Como marco uma conta como paga?','Na conta, toque em <b>✔ Pagar dívida</b> ou <b>✔ Pagar parcela</b>, confira a data e o valor e confirme. O pagamento aparece em Contas → <b>✅ Pagas</b>.'],
+  ['Paguei só uma parte. E agora?','Ao registrar o pagamento, digite o valor que você pagou. O programa mostra quanto falta e pode criar uma nova conta com o saldo restante.'],
+  ['Registrei um pagamento errado. Como desfaço?','Abra Contas → <b>✅ Pagas</b>, encontre o pagamento e toque em <b>Desfazer</b>. A conta volta para a lista.'],
+  ['Como lanço um gasto rápido do dia a dia?','Use o botão <b>+ Gasto</b>, no canto da tela. Informe o que foi, o valor e com o que você pagou.']]],
+['cartoes','💳','Cartões e bancos','Faturas, limite, saldos e extrato.',[
+  ['Como lanço uma compra parcelada no cartão?','Em <b>Cartões</b>, toque em <b>+ Compra</b> no cartão usado, informe o valor total e o número de parcelas. Cada parcela entra na fatura do mês certo.'],
+  ['Por que a compra caiu na fatura do mês seguinte?','Compras feitas depois do dia do fechamento entram na próxima fatura. Se a data estiver errada, toque em <b>Editar</b> no cartão e corrija o dia do fechamento.'],
+  ['Como transfiro dinheiro entre contas?','Em <b>Bancos</b>, toque em <b>⇄ Transferir</b> na conta de origem. O botão aparece quando há duas ou mais contas cadastradas.'],
+  ['Como importo o extrato do banco?','Baixe o extrato em .csv ou .ofx no site do seu banco. Depois abra ⚙️ Configurações → Extrato bancário → <b>Importar extrato</b> e confira as correspondências antes de confirmar.']]],
+['nuvem','☁️','Backup e sincronização','Cópias, aparelhos e uso sem internet.',[
+  ['Como uso no celular e no computador?','Entre com o mesmo e-mail e senha nos dois aparelhos. Os dados sincronizam sozinhos quando há internet.',1],
+  ['Meus dados não apareceram no outro aparelho','Confira se os dois estão com internet e na mesma conta. Depois abra ⚙️ Configurações → Conta e nuvem → <b>Sincronizar agora</b>.',1],
+  ['Funciona sem internet?','Sim. Depois de aberto uma vez, o programa funciona sem internet.'],
+  ['Como faço um backup?','Abra ⚙️ Configurações → Backup → <b>Exportar backup (.json)</b> e guarde o arquivo. Para voltar, use <b>Importar backup</b> no mesmo lugar. Atenção: importar substitui os dados atuais.']]],
+['alertas','🔔','Alertas e calendário','Avisos de vencimento e Telegram.',[
+  ['Como recebo avisos no Telegram?','Abra ⚙️ Configurações → <b>🔔 Alertas por Telegram</b> → Conectar Telegram, toque em Iniciar no Telegram e volte ao programa. Você escolhe o horário do resumo diário.',1],
+  ['Como mudo os dias de antecedência dos avisos?','Em ⚙️ Configurações → Alertas e aparência, mude “Avisar com (dias de antecedência)” e toque em <b>Salvar</b>.'],
+  ['Posso levar os vencimentos para a agenda do celular?','Sim. Em ⚙️ Configurações, use <b>Exportar calendário (.ics)</b> e abra o arquivo no seu aplicativo de agenda.']]],
+['relatorios','📊','Relatórios e dívidas','PDF, planilhas, MEI e plano de quitação.',[
+  ['Como gero um PDF ou uma planilha?','Em <b>Relatórios</b>, use o botão de PDF e escolha “Salvar como PDF” na impressão. A planilha geral fica em ⚙️ Configurações → <b>Exportar planilha (.csv)</b>.'],
+  ['Como separo o pessoal do meu negócio?','Em ⚙️ Configurações → Perfil de uso, escolha <b>MEI</b> ou <b>Autônomo</b>. Você ganha a aba Meu negócio e o relatório para o contador.'],
+  ['Como monto um plano para sair das dívidas?','Em <b>Quitar dívidas</b>, adicione suas dívidas ou toque em <b>Importar das Contas</b>. O programa compara as estratégias e mostra o tempo e os juros de cada uma.']]],
+['conta','🔐','Conta e segurança','Senha, licença, família e privacidade.',[
+  ['Esqueci a senha da minha conta','Na tela de entrada, toque em <b>Esqueci minha senha</b> e siga o link enviado ao seu e-mail.',1],
+  ['Como compartilho com a minha família?','A licença vale para até 4 pessoas: você e mais 3 convidados. O convite fica em ⚙️ Configurações, no bloco da família. Todos veem e editam os mesmos dados.',1],
+  ['Como coloco uma senha para abrir o programa?','Em ⚙️ Configurações → Licença e acesso, preencha <b>Senha de acesso</b> e salve. Para tirar, digite REMOVER no mesmo campo.'],
+  ['Como peço reembolso?','Em compras pela internet, você pode desistir em até 7 dias após a compra. Toque em <b>Abrir chamado</b> e informe o e-mail usado no pagamento.'],
+  ['Como excluo minha conta e meus dados?','Em ⚙️ Configurações → Conta e nuvem → <b>Excluir minha conta</b>. A exclusão é definitiva, então faça um backup antes, se quiser guardar os dados.',1]]]
+];
+var SUP_TIPOS={
+  chamado:{titulo:'Abrir chamado',pre:'',ok:'Chamado enviado',l1:'Assunto',p1:'Ex.: Dúvida sobre a fatura do cartão',l2:'Mensagem',p2:'Conte o que aconteceu e em qual tela'},
+  sugestao:{titulo:'Enviar sugestão',pre:'[Sugestão] ',ok:'Sugestão enviada',l1:'Sua ideia em poucas palavras',p1:'Ex.: Gráfico de gastos por semana',l2:'Explique melhor',p2:'Como isso ajudaria no seu dia a dia?'},
+  avaliacao:{titulo:'Avaliar o Fine Gestor',ok:'Avaliação enviada'},
+  atendimento:{titulo:'Avaliar o atendimento',ok:'Avaliação enviada'}
+};
 function ticketMailto(t){return 'mailto:'+SUP_EMAIL+'?subject='+encodeURIComponent('[Fine Gestor] '+t.assunto)+'&body='+encodeURIComponent(t.mensagem+'\n\n— Enviado pelo Fine Gestor');}
 function ticketWhats(t){return 'https://wa.me/'+SUP_WHATS+'?text='+encodeURIComponent('*'+t.assunto+'*\n'+t.mensagem);}
+function supEstrelas(n){n=Number(n)||0;return '<span class="stars" role="img" aria-label="Nota '+n+' de 5">'+'★★★★★'.slice(0,n)+'<i>'+'★★★★★'.slice(n)+'</i></span>';}
+function supTipo(t){return SUP_TIPOS[t.tipo]?t.tipo:'chamado';}
 function supRow(t){
-  var d=parseD(t.data);
-  return '<div class="row st-'+(t.status==='Respondido'?'paid':'pending')+'"><div class="dt"><b>'+pad(d.getDate())+'</b><small>'+MES3[d.getMonth()]+'</small></div>'+
-    '<div class="info"><div class="nm">'+(t.canal==='whatsapp'?'💬 ':t.canal==='app'?'📨 ':'✉️ ')+esc(t.assunto)+'</div><div class="sub">'+esc(t.mensagem)+'</div></div>'+
-    '<div class="amt"></div><div class="stat"><span class="pill st-'+(t.status==='Respondido'?'paid':'pending')+'">'+t.status+'</span></div>'+
-    '<div class="act"><button class="btn sm" onclick="app.supToggle(\''+t.id+'\')">'+(t.status==='Respondido'?'Reabrir':'Marcar respondido')+'</button><button class="btn sm danger" onclick="app.supDel(\''+t.id+'\')">Excluir</button></div></div>';
+  var tp=supTipo(t),ch=tp==='chamado',ok=t.status==='Respondido',id=esc(t.id);
+  return '<div class="icard"><div class="top2"><div class="nm">'+(ch?(t.canal==='whatsapp'?'💬 ':t.canal==='app'?'📨 ':'✉️ '):tp==='sugestao'?'💡 ':'⭐ ')+esc(t.assunto)+'</div>'+
+    (ch?'<span class="pill st-'+(ok?'paid':'pending')+'">'+esc(t.status)+'</span>':t.nota?supEstrelas(t.nota):'')+'</div>'+
+    '<div class="sub">'+fmtDate(t.data)+(ch&&t.canal==='app'?' · nº '+id:'')+'</div>'+(t.mensagem?'<div class="supmsg">'+esc(t.mensagem)+'</div>':'')+
+    (ch&&t.nota?'<div class="sub">Sua nota para o atendimento: '+supEstrelas(t.nota)+'</div>':'')+
+    '<div class="acts">'+(ch?(ok&&!t.nota?'<button class="btn sm primary" onclick="app.supForm(\'atendimento\',\''+id+'\')">⭐ Avaliar atendimento</button>':'')+
+    '<button class="btn sm" onclick="app.supToggle(\''+id+'\')">'+(ok?'Reabrir':'Marcar como respondido')+'</button>':'')+
+    '<button class="btn sm danger push" onclick="app.supDel(\''+id+'\')">Excluir</button></div></div>';
+}
+function supArts(c){return c[4].filter(function(a){return !a[2]||cloudOn();});}
+function supFaq(a,open){return '<details class="faq"'+(open?' open':'')+'><summary>'+a[0]+'</summary><p>'+a[1]+'</p></details>';}
+function supAjuda(){
+  var q=normName(ui.supQ||'').trim();
+  if(q){
+    var ws=q.split(/\s+/).filter(function(w){return w.length>2||q.length<3;}),r=[];
+    if(!ws.length)ws=[q];
+    AJUDA.forEach(function(c){supArts(c).forEach(function(a){
+      var t=normName(a[0]),all=t+' '+normName(c[2]+' '+a[1].replace(/<[^>]+>/g,'')),s=0;
+      ws.forEach(function(w){if(t.indexOf(w)>=0)s+=3;else if(all.indexOf(w)>=0)s+=1;});
+      if(s)r.push([s,a]);
+    });});
+    r.sort(function(x,y){return y[0]-x[0];});r=r.slice(0,6);
+    return '<div class="sechead"><h2 class="sec">'+(r.length?'Respostas encontradas':'Nada encontrado')+'</h2><button class="btn sm" onclick="app.supLimpa()">Limpar pesquisa</button></div>'+
+      (r.length?r.map(function(x,i){return supFaq(x[1],i===0);}).join(''):'<div class="empty">Não achamos uma resposta para essa pesquisa. Tente outra palavra ou <b>abra um chamado</b> logo abaixo.</div>');
+  }
+  return '<div class="supcats">'+AJUDA.map(function(c){
+    return '<button class="supcat" onclick="app.supCat(\''+c[0]+'\')"><span class="supic" aria-hidden="true">'+c[1]+'</span><span><b>'+c[2]+'</b><small>'+c[3]+'</small><em>Ver respostas →</em></span></button>';}).join('')+'</div>';
+}
+function supDraw(){var e=$('#sup_res');if(e)e.innerHTML=supAjuda();}
+function supCat(id){
+  var c=AJUDA.find(function(x){return x[0]===id;});if(!c)return;
+  modal(c[1]+' '+c[2],supArts(c).map(function(a){return supFaq(a);}).join('')+'<p class="small muted">Não resolveu? Abra um chamado e fale com a nossa equipe.</p>',
+    [{label:'Fechar'},{label:'Abrir chamado',cls:'primary',fn:function(){supForm('chamado');return false;}}]);
 }
 function viewSuporte(){
-  var h='<h2 class="sec" style="margin-top:0">Suporte</h2>'+
-    '<div class="cards" style="margin-bottom:14px"><div class="card"><div class="lb">E-mail</div><div class="vl" style="font-size:16px"><a href="mailto:'+SUP_EMAIL+'">'+SUP_EMAIL+'</a></div></div>'+
-    '<div class="card"><div class="lb">WhatsApp</div><div class="vl" style="font-size:16px"><a href="https://wa.me/'+SUP_WHATS+'" target="_blank" rel="noopener">(48) 98801-2141</a></div></div></div>'+
-    '<h2 class="sec">Abrir chamado</h2>'+
-    '<div class="card">'+fld('Assunto','<input id="sp_assunto" placeholder="Ex.: Dúvida sobre o orçamento por categoria">')+
-    fld('Mensagem','<textarea id="sp_msg" rows="3" placeholder="Descreva o que você precisa"></textarea>')+
-    fld('Enviar por','<select id="sp_canal">'+(supApiOn()?'<option value="app">Pelo Fine Gestor (resposta por e-mail ou WhatsApp)</option>':'')+'<option value="whatsapp">WhatsApp</option><option value="email">E-mail</option></select>')+
-    '<div class="err" id="sp_err"></div><button class="btn primary" onclick="app.supOpen()">Abrir chamado</button></div>'+
-    '<h2 class="sec">Histórico de chamados</h2>';
-  h+=db.tickets.length?'<div class="list">'+db.tickets.slice().sort(function(a,b){return a.data<b.data?1:-1;}).map(supRow).join('')+'</div>':'<div class="empty">Nenhum chamado aberto ainda.</div>';
-  return h;
+  var ts=db.tickets.slice().reverse().sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0;}),
+    ch=ts.filter(function(t){return supTipo(t)==='chamado';}),out=ts.filter(function(t){return supTipo(t)!=='chamado';}),
+    ab=ch.filter(function(t){return t.status!=='Respondido';}).length,av=out.find(function(t){return t.tipo==='avaliacao';});
+  return '<section class="suphero"><div class="lb">Central de ajuda</div><h2>Como podemos ajudar?</h2>'+
+    '<form class="supbusca" role="search" onsubmit="app.supBusca(true);return false"><input id="sup_q" type="search" aria-label="Pesquisar na ajuda" placeholder="Pesquise uma dúvida…" value="'+esc(ui.supQ||'')+'" oninput="app.supBusca()"><button class="btn primary">Pesquisar</button></form></section>'+
+    '<div id="sup_res" aria-live="polite">'+supAjuda()+'</div>'+
+    '<section class="supbox supfala"><div><div class="lb">Precisa de ajuda individual?</div><h3>Fale com nossa equipe</h3><p>Abra um chamado e receba a resposta por e-mail ou WhatsApp.</p>'+
+    '<p class="small"><a href="mailto:'+SUP_EMAIL+'">'+SUP_EMAIL+'</a> · <a href="https://wa.me/'+SUP_WHATS+'" target="_blank" rel="noopener">WhatsApp (48) 98801-2141</a></p></div><button class="btn primary" onclick="app.supForm(\'chamado\')">+ Abrir chamado</button></section>'+
+    '<div class="supduo"><section class="supbox"><span class="supic" aria-hidden="true">💡</span><div><div class="lb">Participe da evolução</div><h3>Envie uma sugestão</h3><p>Sugira funções, mudanças visuais ou melhorias para facilitar o seu controle financeiro.</p><button class="btn" onclick="app.supForm(\'sugestao\')">Enviar sugestão</button></div></section>'+
+    '<section class="supbox"><span class="supic" aria-hidden="true">⭐</span><div><div class="lb">Sua opinião</div><h3>Avalie o Fine Gestor</h3>'+
+    (av?'<p>Sua última nota: '+supEstrelas(av.nota)+'<br>Mudou de ideia? Você pode avaliar de novo.</p>':'<p>Dê uma nota de 1 a 5 estrelas e conte o que está bom e o que pode melhorar.</p>')+
+    '<button class="btn" onclick="app.supForm(\'avaliacao\')">'+(av?'Avaliar de novo':'Avaliar agora')+'</button></div></section></div>'+
+    '<div class="sechead"><div><h2 class="sec">Meus chamados</h2><div class="small muted">Quando receber a resposta, marque o chamado como respondido.</div></div><span class="pill st-soon">'+ab+' em andamento</span></div>'+
+    (ch.length?'<div class="list">'+ch.map(supRow).join('')+'</div>':'<div class="empty">Você ainda não abriu nenhum chamado.</div>')+
+    (out.length?'<h2 class="sec">Minhas sugestões e avaliações</h2><div class="list">'+out.map(supRow).join('')+'</div>':'');
 }
 function supApiOn(){return cloudOn()&&!!cSession()&&/^https:\/\//.test(String(CLOUD.api||''));}
-function supOpen(){
-  var assunto=$('#sp_assunto').value.trim(),msg=$('#sp_msg').value.trim(),canal=$('#sp_canal').value;
-  if(!assunto||!msg){$('#sp_err').textContent='Preencha o assunto e a mensagem.';return;}
-  if(canal==='app'){
-    $('#sp_err').textContent='Enviando…';
-    cToken().then(function(tk){return fetch(String(CLOUD.api).replace(/\/+$/,'')+'/suporte',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({assunto:assunto,mensagem:msg})});})
-    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j};});})
-    .then(function(x){
-      if(x.ok){db.tickets.push({id:String((x.j&&x.j.id)||uid()),assunto:assunto,mensagem:msg,canal:'app',data:todayISO(),status:'Aberto'});notify('cadastro','Chamado enviado',assunto);save();render();return;}
-      var e=$('#sp_err');if(e)e.textContent=x.status===429?'Você enviou muitos chamados em pouco tempo. Tente de novo mais tarde ou use o WhatsApp.':x.status===403?'Sua licença precisa estar ativa para abrir chamados por aqui. Use o WhatsApp ou o e-mail.':x.status===401?'Sua sessão expirou. Entre de novo ou use o WhatsApp.':'Não foi possível enviar agora. Use o WhatsApp ou o e-mail.';
-    }).catch(function(){var e=$('#sp_err');if(e)e.textContent='Sem conexão. Use o WhatsApp ou o e-mail.';});
-    return;
-  }
-  var t={id:uid(),assunto:assunto,mensagem:msg,canal:canal,data:todayISO(),status:'Aberto'};
-  db.tickets.push(t);notify('cadastro','Chamado aberto',assunto);save();
-  window.open(canal==='whatsapp'?ticketWhats(t):ticketMailto(t),'_blank');
-  render();
+/* envia ao servidor; resolve com o número do chamado ou rejeita com a mensagem de erro para mostrar */
+function supSend(assunto,msg){
+  return cToken().then(function(tk){return fetch(String(CLOUD.api).replace(/\/+$/,'')+'/suporte',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({assunto:assunto,mensagem:msg})});})
+  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j};});},function(){throw 'Sem conexão. Tente de novo ou envie por WhatsApp ou e-mail.';})
+  .then(function(x){
+    if(x.ok)return String((x.j&&x.j.id)||uid());
+    throw x.status===429?'Você enviou muitas mensagens em pouco tempo. Tente de novo mais tarde ou use o WhatsApp.':x.status===403?'Sua licença precisa estar ativa para enviar por aqui. Use o WhatsApp ou o e-mail.':x.status===401?'Sua sessão expirou. Entre de novo ou use o WhatsApp.':'Não foi possível enviar agora. Use o WhatsApp ou o e-mail.';
+  });
 }
+function supForm(tipo,refId){
+  var T=SUP_TIPOS[tipo],nota=tipo==='avaliacao'||tipo==='atendimento',ref=refId&&db.tickets.find(function(x){return x.id===refId;}),busy=false;
+  if(!T||(tipo==='atendimento'&&!ref))return;
+  var body=(ref?'<p class="small muted">Chamado: <b>'+esc(ref.assunto)+'</b></p>':'')+
+    (nota?'<fieldset class="starpick"><legend>Qual é a sua nota?</legend><div>'+[1,2,3,4,5].map(function(n){return '<label title="'+NOTAS[n]+'"><input type="radio" name="sp_nota" value="'+n+'" aria-label="'+n+' de 5, '+NOTAS[n]+'"><span aria-hidden="true">★</span></label>';}).join('')+'</div><small id="sp_nt">Toque em uma estrela</small></fieldset>'+
+      fld('Comentário (opcional)','<textarea id="sp_msg" rows="4" maxlength="1800" placeholder="'+(tipo==='avaliacao'?'O que você mais gosta? O que pode melhorar?':'Como foi o atendimento?')+'"></textarea>')
+    :fld(T.l1,'<input id="sp_assunto" maxlength="100" placeholder="'+T.p1+'">')+fld(T.l2,'<textarea id="sp_msg" rows="5" maxlength="1800" placeholder="'+T.p2+'"></textarea>'))+
+    fld('Enviar por','<select id="sp_canal">'+(supApiOn()?'<option value="app">Pelo Fine Gestor</option>':'')+'<option value="whatsapp">WhatsApp</option><option value="email">E-mail</option></select>')+
+    '<div class="err" id="ferr" role="alert"></div>';
+  modal(T.titulo,body,[{label:'Cancelar'},{label:'Enviar',cls:'primary',fn:function(){
+    if(busy)return false;
+    var msg=$('#sp_msg').value.trim(),canal=$('#sp_canal').value,assunto,texto=msg,n=0;
+    if(nota){
+      n=Number(($('input[name=sp_nota]:checked',overlay)||{}).value)||0;
+      if(!n)return showErr('Escolha de 1 a 5 estrelas.');
+      assunto=(tipo==='avaliacao'?'[Avaliação] ':'[Atendimento] ')+n+' de 5 estrelas'+(ref?' · chamado '+(ref.canal==='app'?ref.id:ref.assunto.slice(0,60)):'');
+      texto='★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(n)+' '+n+' de 5 ('+NOTAS[n]+')'+(msg?'\n\n'+msg:'');
+    }else{
+      assunto=$('#sp_assunto').value.trim();
+      if(!assunto||!msg)return showErr('Preencha os dois campos para enviar.');
+      assunto=T.pre+assunto;
+    }
+    var mine=overlay,btn=$('.mf .primary',mine);
+    function done(id){
+      if(tipo==='atendimento'){var cur=db.tickets.find(function(x){return x.id===refId;});if(cur)cur.nota=n;}
+      else{
+        var t={id:id,tipo:tipo,assunto:tipo==='avaliacao'?'Avaliação do Fine Gestor':T.pre?assunto.slice(T.pre.length):assunto,mensagem:msg,canal:canal,data:todayISO(),status:tipo==='chamado'?'Aberto':'Enviado'};
+        if(n)t.nota=n;db.tickets.push(t);
+      }
+      notify('cadastro',canal==='app'?T.ok:'Mensagem pronta para enviar',canal==='app'?(nota?'Obrigado pela sua opinião!':assunto.slice((T.pre||'').length)):'Conclua o envio no '+(canal==='whatsapp'?'WhatsApp':'e-mail'));
+      save();if(overlay===mine)closeModal();if(ui.tab==='sup')render();else renderChrome();
+    }
+    if(canal!=='app'){
+      var m={assunto:assunto,mensagem:texto};
+      window.open(canal==='whatsapp'?ticketWhats(m):ticketMailto(m),'_blank');done(uid());return false;
+    }
+    busy=true;btn.disabled=true;btn.textContent='Enviando…';showErr('');
+    supSend(assunto,texto).then(done,function(e){
+      busy=false;btn.disabled=false;btn.textContent='Enviar';
+      var el=$('#ferr',mine);if(el)el.textContent=typeof e==='string'?e:'Não foi possível enviar agora. Use o WhatsApp ou o e-mail.';
+    });
+    return false;
+  }}],function(root){
+    root.querySelectorAll('input[name=sp_nota]').forEach(function(r){r.addEventListener('change',function(){
+      var n=Number(r.value);root.querySelectorAll('.starpick label').forEach(function(l,i){l.className=i<n?'on':'';});$('#sp_nt',root).textContent=NOTAS[n];showErr('');
+    });});
+  });
+}
+function supBusca(go){ui.supQ=$('#sup_q').value;supDraw();if(go){$('#sup_q').blur();$('#sup_res').scrollIntoView({block:'nearest'});}}
+function supLimpa(){ui.supQ='';$('#sup_q').value='';supDraw();}
 function supToggle(id){var t=db.tickets.find(function(x){return x.id===id;});if(!t)return;t.status=t.status==='Respondido'?'Aberto':'Respondido';save();render();}
 function supDel(id){var i=db.tickets.findIndex(function(x){return x.id===id;});if(i<0)return;db.tickets.splice(i,1);save();render();}
 
@@ -2395,7 +2549,7 @@ window.app={
       renderActivation();
     });
   },
-  supOpen:supOpen,supToggle:supToggle,supDel:supDel,
+  supForm:supForm,supCat:supCat,supBusca:supBusca,supLimpa:supLimpa,supToggle:supToggle,supDel:supDel,
   calcTab:function(t){ui.calcTab=t;render();},
   newSavings:function(){svForm();},svEdit:function(id){svForm(id);},svMove:svMoveModal,svDel:svDelete,svDelTx:svDeleteTx,
   svToggle:function(id){ui.svExpanded[id]=!ui.svExpanded[id];render();},
