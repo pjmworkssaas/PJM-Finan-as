@@ -160,6 +160,14 @@ h2.sec{font-size:16px;margin:22px 0 10px}
 input,select,textarea{width:100%;font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--soft);color:var(--text)}
 input[type=checkbox]{width:auto}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0}
+.segf{border:0;padding:0;margin:0 0 10px;min-width:0;font-size:13px}
+.segf legend{padding:0;margin-bottom:4px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--soft)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:4px 8px;border-radius:9px;font-size:14px;text-align:center;color:var(--muted)}
+.seg input:checked+span{background:var(--primary);color:var(--primary-ink);font-weight:600}
+.seg input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
 .overlay{position:fixed;inset:0;background:rgba(5,10,25,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .modal{background:var(--card);border-radius:18px;max-width:640px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -477,6 +485,10 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function plural(n,a,b){return n+' '+(n===1?a:b);}
 function fmtTs(ts){var d=new Date(ts);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
 function monthRange(ym){var p=ym.split('-').map(Number);var last=new Date(p[0],p[1],0).getDate();return [ym+'-01',ym+'-'+pad(last)];}
+function segFld(name,label,opts){
+  return '<fieldset class="segf"><legend>'+label+'</legend><div class="seg">'+opts.map(function(o,i){return '<label><input type="radio" name="'+name+'" value="'+o[0]+'"'+(i===0?' checked':'')+'><span>'+o[1]+'</span></label>';}).join('')+'</div></fieldset>';
+}
+function segVal(name,root){return $('input[name="'+name+'"]:checked',root).value;}
 function fld(l,i,h){return '<label class="fld"><span>'+l+'</span>'+i+(h?'<small>'+h+'</small>':'')+'</label>';}
 
 /* ---------- dados ---------- */
@@ -735,6 +747,7 @@ function itemForm(k,id,preset){
   var v=it||Object.assign(base,preset||{});
   if(!it&&!v.recorrencia)v.recorrencia=defRec(k,v[tk]);
   var opts=Object.keys(TY).map(function(key){return '<option value="'+key+'"'+(v[tk]===key?' selected':'')+'>'+TY[key]+'</option>';}).join('');
+  if(v[tk]&&!TY[v[tk]])opts+='<option value="'+esc(v[tk])+'" selected>'+esc(v[tk])+'</option>';
   var body='<div class="err" id="ferr"></div><div class="grid2">'+
     fld('Tipo','<select id="f_tipo">'+opts+'</select>')+
     fld('Nome / descrição','<input id="f_nome" value="'+esc(v.nome)+'" placeholder="'+(out?'Ex.: Aluguel, Empréstimo, Plano de celular':'Ex.: Salário, Freelance')+'">')+
@@ -801,7 +814,7 @@ function occRow(o){
 }
 function itemCard(k,it){
   var inn=k==='in';var st=itemStats(k,it);var nx=st.done?null:nextOcc(k,it);
-  var tag=inn?IN_TYPES[it.tipo]:BILL_CATS[it.categoria];
+  var tag=inn?IN_TYPES[it.tipo]:(BILL_CATS[it.categoria]||it.categoria);
   var pill='';
   if(st.done)pill='<span class="pill st-paid">✔ '+doneLabel(k,it)+'</span>';
   else if(nx)pill='<span class="pill st-'+nx.status+'">'+statusText(nx)+'</span>';
@@ -1077,7 +1090,7 @@ var AJUDA=[
   ['Como marco uma conta como paga?','Na conta, toque em <b>✔ Pagar dívida</b> ou <b>✔ Pagar parcela</b>, confira a data e o valor e confirme. O pagamento aparece em Contas → <b>✅ Pagas</b>.'],
   ['Paguei só uma parte. E agora?','Ao registrar o pagamento, digite o valor que você pagou. O programa mostra quanto falta e pode criar uma nova conta com o saldo restante.'],
   ['Registrei um pagamento errado. Como desfaço?','Abra Contas → <b>✅ Pagas</b>, encontre o pagamento e toque em <b>Desfazer</b>. A conta volta para a lista.'],
-  ['Como lanço um gasto rápido do dia a dia?','Use o botão <b>+ Gasto</b>, no canto da tela. Informe o que foi, o valor e com o que você pagou.']]],
+  ['Como lanço um gasto rápido do dia a dia?','Use o botão <b>+ Gasto</b>, no canto da tela. Informe o que foi, o valor e com o que você pagou. Se ainda não pagou, marque <b>Não</b> em “Já foi pago?” e o gasto fica em Contas como pendente. Se ele se repete todo mês, escolha a categoria <b>Fixa</b>.']]],
 ['cartoes','💳','Cartões e bancos','Faturas, limite, saldos e extrato.',[
   ['Como lanço uma compra parcelada no cartão?','Em <b>Cartões</b>, toque em <b>+ Compra</b> no cartão usado, informe o valor total e o número de parcelas. Cada parcela entra na fatura do mês certo.'],
   ['Por que a compra caiu na fatura do mês seguinte?','Compras feitas depois do dia do fechamento entram na próxima fatura. Se a data estiver errada, toque em <b>Editar</b> no cartão e corrija o dia do fechamento.'],
@@ -1285,16 +1298,19 @@ function cdUsed(c){return cdInst(c).filter(function(x){return !cdPaidOf(c,x.ym);
 function quickExpense(){
   var opts=function(arr,lab){return arr.map(function(x){return '<option value="'+x.id+'">'+esc(x.nome)+'</option>';}).join('');};
   var body='<div class="err" id="ferr"></div>'+fld('O que foi?','<input id="qe_desc" placeholder="Ex.: Mercado, Lanche, Uber">')+
-    '<div class="grid2">'+fld('Valor','<input id="qe_val" inputmode="decimal" placeholder="0,00">')+fld('Data','<input id="qe_data" type="date" value="'+todayISO()+'">')+'</div>'+
-    fld('Categoria','<select id="qe_cat">'+Object.keys(BILL_CATS).map(function(k){return '<option value="'+k+'"'+(k==='pontual'?' selected':'')+'>'+esc(BILL_CATS[k])+'</option>';}).join('')+db.cats.map(function(n){return '<option value="x:'+esc(n)+'">'+esc(n)+'</option>';}).join('')+'<option value="__new">➕ Nova categoria…</option></select>')+
+    '<div class="grid2">'+fld('Valor','<input id="qe_val" inputmode="decimal" placeholder="0,00">')+fld('<span id="qe_data_l">Data</span>','<input id="qe_data" type="date" value="'+todayISO()+'">')+'</div>'+
+    '<div id="qe_sit">'+segFld('qe_pago','Já foi pago?',[['sim','Sim'],['nao','Não']])+'</div>'+
+    fld('Categoria','<select id="qe_cat"><option value="pontual" selected>Pontual (uma vez só)</option><option value="fixa">Fixa (todo mês)</option>'+Object.keys(BILL_CATS).filter(function(k){return k!=='pontual'&&k!=='fixa';}).map(function(k){return '<option value="'+k+'">'+esc(BILL_CATS[k])+'</option>';}).join('')+db.cats.map(function(n){return '<option value="x:'+esc(n)+'">'+esc(n)+'</option>';}).join('')+'<option value="__new">➕ Nova categoria…</option></select>')+
     '<div id="qe_nw" style="display:none">'+fld('Nome da nova categoria','<input id="qe_newcat" placeholder="Ex.: Mercado, Lazer, Transporte">')+'</div>'+
+    '<p class="small muted" id="qe_hint" aria-live="polite" style="margin:0 0 10px"></p>'+
     (modoOn()?fld('Pertence a','<select id="qe_esc"><option value="pessoal">👤 Pessoal</option><option value="negocio"'+((db.settings.visao||'tudo')==='negocio'?' selected':'')+'>💼 Negócio</option></select>','Gastos no cartão de crédito contam como pessoais.'):'')+
-    fld('Pago com','<select id="qe_how"><option value="">Dinheiro / sem vínculo</option>'+db.accounts.map(function(a){return '<option value="a:'+a.id+'">🏦 '+esc(a.nome)+'</option>';}).join('')+db.cards.map(function(c){return '<option value="c:'+c.id+'">💳 '+esc(c.nome)+' (crédito)</option>';}).join('')+'</select>');
+    '<div id="qe_howw">'+fld('Pago com','<select id="qe_how"><option value="">Dinheiro / sem vínculo</option>'+db.accounts.map(function(a){return '<option value="a:'+a.id+'">🏦 '+esc(a.nome)+'</option>';}).join('')+db.cards.map(function(c){return '<option value="c:'+c.id+'">💳 '+esc(c.nome)+' (crédito)</option>';}).join('')+'</select>')+'</div>';
   modal('Lançar gasto',body,[{label:'Cancelar'},{label:'Lançar',cls:'primary',fn:function(){
-    var d=$('#qe_desc').value.trim(),v=toNum($('#qe_val').value),dt=$('#qe_data').value,cat=$('#qe_cat').value,how=$('#qe_how').value;
+    var d=$('#qe_desc').value.trim(),v=toNum($('#qe_val').value),dt=$('#qe_data').value,cat=$('#qe_cat').value;
+    var pago=segVal('qe_pago')==='sim',pont=cat!=='fixa',how=pago?$('#qe_how').value:'';
     if(!d)return showErr('Informe o que foi.');
     if(!(v>0))return showErr('Informe um valor maior que zero.');
-    if(!dt)return showErr('Informe a data.');
+    if(!dt)return showErr(pago?'Informe a data.':'Informe o vencimento.');
     if(cat==='__new'){var nn=$('#qe_newcat').value.trim();if(!nn)return showErr('Informe o nome da nova categoria.');if(db.cats.indexOf(nn)<0)db.cats.push(nn);cat=nn;}
     else if(cat.indexOf('x:')===0)cat=cat.slice(2);
     if(how.charAt(0)==='c'){
@@ -1302,9 +1318,26 @@ function quickExpense(){
       db.cardTx.push({id:uid(),cardId:c.id,desc:d,valor:v,parcelas:1,data:dt});cdMonth=cdInvYM(c,dt);
       notify('cadastro','Gasto lançado no cartão',c.nome+' · '+d+' · '+brl(v));save();render();return;
     }
-    var o={id:uid(),nome:d,parte:'',valor:v,data:dt,recorrencia:'unica',parcelas:0,obs:'',encerrada:false,categoria:cat,escopo:($('#qe_esc')?$('#qe_esc').value:'pessoal')};
-    db.bills.push(o);registerRec('out',o.id,1,dt,v,'',how.charAt(0)==='a'?how.slice(2):'');
-  }}],function(root){$('#qe_cat',root).addEventListener('change',function(){$('#qe_nw',root).style.display=this.value==='__new'?'block':'none';});});
+    var o={id:uid(),nome:d,parte:'',valor:v,data:dt,recorrencia:pont?'unica':'mensal',parcelas:0,obs:'',encerrada:false,categoria:cat,escopo:($('#qe_esc')?$('#qe_esc').value:'pessoal')};
+    db.bills.push(o);
+    if(pago){registerRec('out',o.id,1,dt,v,'',how.charAt(0)==='a'?how.slice(2):'');return;}
+    notify('cadastro','Gasto a pagar lançado',d+' · '+brl(v)+(pont?'':' · todo mês')+' · vence '+fmtDate(dt)+' · está em Contas');
+    save();render();
+  }}],function(root){
+    var catEl=$('#qe_cat',root),howEl=$('#qe_how',root),dtEl=$('#qe_data',root);
+    function sync(){
+      var pago=segVal('qe_pago',root)==='sim',pont=catEl.value!=='fixa',cartao=pago&&howEl.value.charAt(0)==='c',dt=dtEl.value;
+      $('#qe_nw',root).style.display=catEl.value==='__new'?'block':'none';
+      $('#qe_howw',root).style.display=pago?'':'none';
+      $('#qe_sit',root).style.display=cartao?'none':'';
+      $('#qe_data_l',root).textContent=pago?'Data':'Vencimento';
+      $('#qe_hint',root).textContent=cartao?'Entra na fatura do cartão e fica pago quando você pagar a fatura.'+(pont?'':' No cartão, o gasto não se repete sozinho todo mês.'):pago?(pont?'Entra direto em Contas → Pagas.':'Repete todo mês.'+(dt?' Próximo vencimento: '+fmtDate(addMonths(dt,1))+'.':'')):(pont?'Fica em Contas como pendente até você pagar.':'Fica em Contas como pendente e repete todo mês.');
+    }
+    root.querySelectorAll('input[name="qe_pago"]').forEach(function(e){e.addEventListener('change',sync);});
+    catEl.addEventListener('change',sync);
+    howEl.addEventListener('change',sync);dtEl.addEventListener('input',sync);
+    sync();
+  });
 }
 (function(){var b=document.createElement('button');b.className='fab noprint';b.textContent='+ Gasto';b.onclick=function(){quickExpense();};document.body.appendChild(b);})();
 
@@ -1657,14 +1690,19 @@ function viewEntradas(){
   return h;
 }
 
+/* gastos em categorias criadas pelo usuário ficam na aba "Outras", que só aparece quando há algum */
+function billTabOf(b){return BILL_CATS[b.categoria]?b.categoria:'outras';}
 function viewContas(){
-  var h='<div class="subtabs">'+BILL_TABS.map(function(t){
-    var c=t[0]==='pagos'?db.payments.length:db.bills.filter(function(b){return b.categoria===t[0]&&inScope(b)&&!itemStats('out',b).done;}).length;
+  var tabs=BILL_TABS.slice();
+  if(db.bills.some(function(b){return billTabOf(b)==='outras'&&inScope(b);}))tabs.splice(tabs.length-1,0,['outras','Outras','🏷️']);
+  else if(ui.billTab==='outras')ui.billTab='pontual';
+  var h='<div class="subtabs">'+tabs.map(function(t){
+    var c=t[0]==='pagos'?db.payments.length:db.bills.filter(function(b){return billTabOf(b)===t[0]&&inScope(b)&&!itemStats('out',b).done;}).length;
     return '<button class="fchip'+(ui.billTab===t[0]?' on':'')+(t[0]==='pagos'?' paid':'')+'" onclick="app.setBillTab(\''+t[0]+'\')">'+t[2]+' '+t[1]+' ('+c+')</button>';
   }).join('')+'</div>';
   if(ui.billTab==='pagos')return h+viewPagos();
-  var cat=ui.billTab;var label=BILL_CATS[cat];
-  var all=db.bills.filter(function(b){return b.categoria===cat&&inScope(b);});
+  var cat=ui.billTab;var label=BILL_CATS[cat]||'Outras';
+  var all=db.bills.filter(function(b){return billTabOf(b)===cat&&inScope(b);});
   var list=[],done=[];
   var fixMes=0,parcRest=0,unicas=0,atraso=0,today=todayISO();
   all.forEach(function(b){
@@ -1675,7 +1713,7 @@ function viewContas(){
     else if(st.remaining)unicas+=st.remaining;
     occFor('out',b,today).forEach(function(o){if(!o.rec&&o.status==='late')atraso+=Number(b.valor);});
   });
-  h+='<div class="sechead"><h2 class="sec">'+BILL_TABS.filter(function(t){return t[0]===cat;})[0][1]+'</h2><button class="btn primary" onclick="app.newItem(\'out\',{categoria:\''+cat+'\',recorrencia:\''+defRec('out',cat)+'\'})">+ Nova '+label.toLowerCase()+'</button></div>';
+  h+='<div class="sechead"><h2 class="sec">'+tabs.filter(function(t){return t[0]===cat;})[0][1]+'</h2>'+(cat==='outras'?'<button class="btn primary" onclick="app.quick()">+ Lançar gasto</button>':'<button class="btn primary" onclick="app.newItem(\'out\',{categoria:\''+cat+'\',recorrencia:\''+defRec('out',cat)+'\'})">+ Nova '+label.toLowerCase()+'</button>')+'</div>';
   var budget=Number(db.budgets[cat]||0);
   if(budget>0){
     var r=monthRange(ui.month);
