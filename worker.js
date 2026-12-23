@@ -1,16 +1,20 @@
-/* Fine Gestor — servidor do checkout (Cloudflare Worker) — API de Orders do Mercado Pago
+/* Fine Gestor — servidor do checkout (Cloudflare Worker)
+   Pix e boleto: Asaas primeiro; se o Asaas falhar (ou não estiver configurado), Mercado Pago. Cartão: Mercado Pago (campos seguros, o número nunca passa por aqui).
    Variáveis em Settings → Variables and Secrets:
+   ASAAS_API_KEY (secret, começa com $aact_prod_) · ASAAS_WEBHOOK_TOKEN (secret, senha de 32+ caracteres, a mesma digitada no webhook do Asaas). O Asaas só liga com as duas.
+   ASAAS_AMBIENTE=teste só num servidor separado de testes: sem isso, uma chave de testes ($aact_hmlg_) é ignorada.
    MP_ACCESS_TOKEN (secret) · PRICE (ex.: 59.90) · ALLOWED_ORIGIN (ex.: https://seuusuario.github.io) · TG_TOKEN (secret) e TG_CHAT (alerta pelo Telegram)
    Grupo com tópicos: TG_CHAT = ID do grupo (-100…) · TG_TOPIC = ID do tópico Pagamentos (número) · TG_TOPIC_SUPORTE = tópico 🔵 Suporte (chamados abertos no programa) · TG_TOPIC_AVISOS = tópico 🔔 Avisos clientes (acompanhamento dos alertas, sem dados pessoais)
    Alertas dos clientes: TG_BOT_TOKEN (secret, bot dos clientes) · TG_BOT_SECRET (secret, senha do webhook do bot) · cron a cada 15 min
    Chave automática: SUPABASE_URL · SUPABASE_SERVICE_KEY (secret) · APP_URL (endereço do programa)
    Opcional: um KV chamado SEEN, para não repetir o aviso da mesma venda.
+   No painel do Asaas: Integrações → Webhooks → URL = https://SEU-WORKER/webhook/asaas, com o token acima, envio sequencial, eventos de cobranças.
    No painel do Mercado Pago: Webhooks → Configurar notificações → URL = https://SEU-WORKER/webhook, evento "Order (Mercado Pago)". */
 const ORDER = /^ORD[0-9A-Za-z]+$/;
 const mapStatus = (s) => (s === 'processed' ? 'approved' : ['failed', 'canceled', 'expired'].includes(s) ? 'rejected' : 'pending');
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(runAlerts(env, new Date((event && event.scheduledTime) || Date.now()))); },
+  async scheduled(event, env, ctx) { const now = new Date((event && event.scheduledTime) || Date.now()); ctx.waitUntil(runAlerts(env, now)); if (Math.floor(now.getUTCMinutes() / 15) === 2) ctx.waitUntil(conciliar(env, now)); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const cors = {
@@ -19,71 +23,253 @@ export default {
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
-    const mp = (path, opt = {}) => fetch('https://api.mercadopago.com' + path, {
-      ...opt, headers: { Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN, 'Content-Type': 'application/json', ...(opt.headers || {}) },
-    });
-    const clean = (v, n) => String(v || '').replace(/[<>|]/g, '').slice(0, n);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try {
-      /* 1) cria o pedido — o valor vem SEMPRE do servidor, nunca da página */
-      if (url.pathname === '/pay' && req.method === 'POST') {
-        const b = await req.json();
-        const fd = b.formData || {}, fp = fd.payer || {};
-        const orderId = clean(b.orderId, 64) || crypto.randomUUID();
-        const amount = Number(env.PRICE).toFixed(2);
-        const payer = { email: clean(fp.email, 120) };
-        if (fp.identification) payer.identification = fp.identification;
-        const pmId = String(fd.payment_method_id || '');
-        let tries;
-        if (pmId === 'pix') tries = [{ payment_method: { id: 'pix', type: 'bank_transfer' } }];
-        else if (fd.token) {
-          const type = /debit/i.test(String(b.paymentTypeId || b.selected || '')) ? 'debit_card' : 'credit_card';
-          tries = [{ payment_method: { id: pmId, type, token: fd.token, installments: Number(fd.installments) || 1 } }];
-        } else {
-          ['first_name', 'last_name', 'address'].forEach((k) => { if (fp[k]) payer[k] = fp[k]; });
-          tries = ['boleto', 'bolbradesco'].map((id) => ({ payment_method: { id, type: 'ticket' }, expiration_time: 'P3D' }));
-        }
-        const desc = ['Fine Gestor', clean(b.nome, 80), payer.email, clean(b.whatsapp, 20)].join(' | ');
-        let d, ok = false;
-        for (let i = 0; i < tries.length && !ok; i++) {
-          const r = await mp('/v1/orders', {
-            method: 'POST', headers: { 'X-Idempotency-Key': orderId + '-' + i },
-            body: JSON.stringify({ type: 'online', processing_mode: 'automatic', total_amount: amount, external_reference: orderId, description: desc, payer, transactions: { payments: [{ amount, ...tries[i] }] } }),
-          });
-          d = await r.json(); ok = r.ok;
-        }
-        if (!ok) { const e = (d.errors && d.errors[0]) || {}; return json({ error: e.message || d.message || 'Pagamento não aceito.' }, 400); }
-        const pm = (((d.transactions || {}).payments || [])[0] || {}).payment_method || {};
-        const sb0 = sbClient(env);
-        if (sb0) {
-          const st0 = mapStatus(d.status) === 'rejected' ? 'cancelado' : 'aguardando';
-          ctx.waitUntil(sb0('/orders', 'POST', { id: d.id, nome: clean(b.nome, 80), email: payer.email, whatsapp: clean(b.whatsapp, 20).replace(/\D/g, ''), valor: Number(amount), forma: pmId === 'pix' ? 'pix' : (fd.token ? pmId : 'boleto'), status: st0 }, 'resolution=ignore-duplicates,return=minimal')
-            .then(() => logEvent(sb0, d.id, 'pedido_criado', st0)).catch(() => {}));
-        }
-        return json({ id: d.id, status: mapStatus(d.status), detail: d.status_detail, qr_code: pm.qr_code, qr_code_base64: pm.qr_code_base64, ticket_url: pm.ticket_url });
-      }
+      /* 1) cria a cobrança — o valor vem SEMPRE do servidor, nunca da página */
+      if (url.pathname === '/pay' && req.method === 'POST') return await handlePay(await req.json(), env, json);
       /* 2) a página pergunta se já foi pago (devolve só o status) */
       if (url.pathname === '/status') {
         const id = url.searchParams.get('id') || '';
+        if (ASAAS_ID.test(id)) return json({ status: statusAsaas(await asaas(env, '/payments/' + id)) });
         if (!ORDER.test(id)) return json({ error: 'id inválido' }, 400);
-        const d = await (await mp('/v1/orders/' + id)).json();
+        const d = await (await mpFetch(env, '/v1/orders/' + id)).json();
         return json({ status: mapStatus(d.status) });
       }
       /* chamados de suporte abertos dentro do programa */
       if (url.pathname === '/suporte' && req.method === 'POST') return handleSuporte(req, env, json);
       /* bot dos clientes: o Telegram avisa aqui quando alguém fala com o bot */
       if (url.pathname === '/tg' && req.method === 'POST') return handleTg(req, env, json);
-      /* 3) o Mercado Pago avisa aqui; conferimos na API e alertamos você */
+      /* 3) o Asaas avisa aqui (com a senha do webhook); conferimos na API antes de liberar */
+      if (url.pathname === '/webhook/asaas' && req.method === 'POST') return handleAsaasWebhook(req, env, ctx, json);
+      /* 4) o Mercado Pago avisa aqui; conferimos na API e alertamos você */
       if (url.pathname === '/webhook') {
         let id = url.searchParams.get('data.id');
         if (!id) { try { id = ((await req.json()).data || {}).id; } catch (e) {} }
-        if (id && ORDER.test(String(id))) ctx.waitUntil(notify(String(id), env, mp));
+        if (id && ORDER.test(String(id))) ctx.waitUntil(notify(String(id), env));
         return json({ ok: true });
       }
-    } catch (e) { return json({ error: 'Erro interno.' }, 500); }
+    } catch (e) { console.log('ERRO em', url.pathname, msgErro(e)); return json({ error: 'Erro interno.' }, 500); }
     return json({ error: 'não encontrado' }, 404);
   },
 };
+
+
+/* ---------- pagamentos ---------- */
+const ASAAS_ID = /^pay_[0-9A-Za-z]+$/;
+const REF = 'FG:';                          /* marca as cobranças do Fine Gestor na conta do Asaas; as outras são ignoradas */
+const PAGO_ASAAS = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
+const msgErro = (e) => (e && e.message ? e.message : String(e));
+const soNum = (v) => String(v || '').replace(/\D/g, '');
+const clean = (v, n) => String(v || '').replace(/[<>|]/g, '').trim().slice(0, n);
+
+function docOk(d) {
+  if (!/^(\d{11}|\d{14})$/.test(d) || /^(\d)\1+$/.test(d)) return false;
+  const dv = (base, pesos) => { const r = pesos.reduce((s, p, i) => s + p * Number(base[i]), 0) % 11; return r < 2 ? 0 : 11 - r; };
+  const p1 = d.length === 11 ? [10, 9, 8, 7, 6, 5, 4, 3, 2] : [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const p2 = d.length === 11 ? [11, ...p1] : [6, ...p1];
+  return dv(d, p1) === Number(d[p1.length]) && dv(d, p2) === Number(d[p2.length]);
+}
+
+/* aceita o formato da página atual e o da página anterior (formData), para quem estiver com ela aberta */
+function lerPedido(b) {
+  const f = b.formData, fp = (f && f.payer) || {};
+  const orderId = /^[0-9A-Za-z-]{16,64}$/.test(String(b.orderId || '')) ? String(b.orderId) : crypto.randomUUID();
+  const p = { orderId, nome: clean(b.nome, 80), whatsapp: soNum(b.whatsapp).slice(0, 13) };
+  if (f) {
+    const pm = String(f.payment_method_id || '');
+    return { ...p, antigo: true, email: clean(fp.email, 120), doc: soNum((fp.identification || {}).number).slice(0, 14), metodo: pm === 'pix' ? 'pix' : f.token ? 'cartao' : 'boleto', token: f.token, bandeira: pm, debito: /debit/i.test(String(b.paymentTypeId || b.selected || '')), endereco: fp.address };
+  }
+  const e = b.endereco || {};
+  const endereco = { zip_code: soNum(e.cep).slice(0, 8), street_name: clean(e.rua, 100), street_number: clean(e.numero, 12), neighborhood: clean(e.bairro, 60), city: clean(e.cidade, 60), state: clean(e.uf, 2).toUpperCase() };
+  return { ...p, email: clean(b.email, 120), doc: soNum(b.doc).slice(0, 14), metodo: String(b.metodo || ''), token: b.token, bandeira: clean(b.bandeira, 30), debito: b.debito === true, endereco: endereco.zip_code.length === 8 && endereco.street_name && endereco.street_number && endereco.neighborhood && endereco.city && endereco.state.length === 2 ? endereco : null };
+}
+
+async function handlePay(b, env, json) {
+  const p = lerPedido(b);
+  if (!['pix', 'boleto', 'cartao'].includes(p.metodo) || (p.metodo === 'cartao' && !p.token)) return json({ error: 'Escolha a forma de pagamento.' }, 400);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return json({ error: 'Confira o e-mail.' }, 400);
+  if (!p.antigo && (p.nome.length < 3 || p.whatsapp.length < 10)) return json({ error: 'Confira o nome e o WhatsApp.' }, 400);
+  if (!p.antigo && !docOk(p.doc)) return json({ error: 'Confira o CPF ou CNPJ.' }, 400);
+  p.valor = Number(env.PRICE);
+  if (!(p.valor > 0)) throw new Error('PRICE inválido');
+
+  let d = null, reserva = '';
+  if (p.metodo !== 'cartao' && asaasLigado(env) && docOk(p.doc)) {
+    try { d = await criarAsaas(env, p); }
+    catch (e) { reserva = msgErro(e); console.log('Asaas falhou, usando o Mercado Pago:', reserva); }
+  }
+  if (!d) {
+    if (p.metodo === 'boleto' && !p.endereco) return json({ precisa: 'endereco' });   /* só o boleto do Mercado Pago exige endereço */
+    d = await criarMp(env, p);
+    if (d.error) return json({ error: d.error }, 400);
+  }
+  const sb = sbClient(env);
+  if (sb) {
+    const status = d.status === 'rejected' ? 'cancelado' : 'aguardando';
+    try {
+      await gravarPedido(sb, { id: d.id, nome: p.nome, email: p.email, whatsapp: p.whatsapp, valor: p.valor, forma: p.metodo === 'cartao' ? p.bandeira : p.metodo, status, documento: p.doc }, 'ignore-duplicates');
+      if (!d.reaproveitada) await logEvent(sb, d.id, 'pedido_criado', status + ' · ' + d.gateway);
+      if (reserva) await logEvent(sb, d.id, 'gateway_reserva', reserva);
+    } catch (e) { console.log('ERRO ao gravar o pedido:', msgErro(e)); }   /* o aviso de pagamento grava de novo */
+  }
+  return json({ ...d, metodo: p.metodo, valor: p.valor });
+}
+
+async function gravarPedido(sb, o, modo) {
+  const { documento, ...base } = o, prefer = 'resolution=' + modo + ',return=minimal';
+  let r = await sb('/orders', 'POST', documento ? o : base, prefer);
+  if (!r.ok && documento) r = await sb('/orders', 'POST', base, prefer);   /* coluna das notas ainda não criada: grava sem o documento */
+  if (!r.ok) throw new Error('gravar pedido HTTP ' + r.status);
+}
+
+/* --- Asaas --- */
+const chaveAsaas = (env) => String(env.ASAAS_API_KEY || '').trim();
+function asaasLigado(env) {
+  const k = chaveAsaas(env);
+  if (!k || String(env.ASAAS_WEBHOOK_TOKEN || '').trim().length < 32) return false;   /* sem o webhook ninguém seria avisado do pagamento */
+  if (k.startsWith('$aact_hmlg_') && env.ASAAS_AMBIENTE !== 'teste') { console.log('AVISO: ASAAS_API_KEY é de testes; Asaas desligado'); return false; }
+  return true;
+}
+async function asaas(env, path, method, body) {
+  const k = chaveAsaas(env), host = k.startsWith('$aact_hmlg_') ? 'api-sandbox' : 'api';
+  const r = await fetch('https://' + host + '.asaas.com/v3' + path, {
+    method: method || 'GET', signal: AbortSignal.timeout(8000),
+    headers: { access_token: k, 'User-Agent': 'FineGestor', 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error('Asaas ' + (method || 'GET') + ' ' + path.split(/[/?]/)[1] + ' HTTP ' + r.status + ' ' + (d.errors || []).map((x) => x.code).join(',')); e.http = r.status; throw e; }
+  return d;
+}
+/* o boleto pago no vencimento só compensa dias depois: até lá, "vencido" ainda é pendente */
+function statusAsaas(d) {
+  if (d.deleted) return 'rejected';
+  if (PAGO_ASAAS.includes(d.status)) return 'approved';
+  if (d.status === 'OVERDUE') return d.billingType === 'BOLETO' && brtNow(new Date()).today <= addD(d.dueDate, 5) ? 'pending' : 'rejected';
+  return /REFUND|CHARGEBACK/.test(d.status) ? 'rejected' : 'pending';
+}
+async function detalhesAsaas(env, d, tipo) {
+  const base = { id: d.id, status: 'pending', gateway: 'asaas', vence: d.dueDate };
+  if (tipo === 'PIX') {
+    const q = await asaas(env, '/payments/' + d.id + '/pixQrCode');
+    if (!q.payload) throw new Error('Asaas não devolveu o código Pix');
+    const exp = String(q.expirationDate || '').slice(0, 10);
+    return { ...base, qr_code: q.payload, qr_code_base64: q.encodedImage, vence: exp && exp < d.dueDate ? exp : d.dueDate };
+  }
+  const l = await asaas(env, '/payments/' + d.id + '/identificationField');
+  if (!l.identificationField) throw new Error('Asaas não devolveu a linha digitável');
+  return { ...base, linha: l.identificationField, barra: l.barCode, ticket_url: d.bankSlipUrl };
+}
+async function criarAsaas(env, p) {
+  const tipo = p.metodo === 'pix' ? 'PIX' : 'BOLETO', ref = REF + p.orderId, { today } = brtNow(new Date());
+  /* clique duplo, página recarregada ou troca de Pix para boleto: nunca deixar duas cobranças abertas para a mesma compra */
+  const antes = ((await asaas(env, '/payments?limit=20&externalReference=' + encodeURIComponent(ref))).data || []).filter((x) => !x.deleted);
+  const paga = antes.find((x) => PAGO_ASAAS.includes(x.status));
+  if (paga) return { id: paga.id, status: 'approved', gateway: 'asaas', reaproveitada: true };
+  const igual = antes.find((x) => x.status === 'PENDING' && x.billingType === tipo && Number(x.value) === p.valor && x.dueDate >= today);
+  for (const x of antes) if (x !== igual && x.status === 'PENDING') await asaas(env, '/payments/' + x.id, 'DELETE').catch((e) => console.log('não apagou cobrança antiga:', msgErro(e)));
+  if (igual) return { ...await detalhesAsaas(env, igual, tipo), reaproveitada: true };
+
+  let cli = ((await asaas(env, '/customers?limit=10&cpfCnpj=' + p.doc)).data || []).find((x) => !x.deleted);
+  if (!cli) {
+    const fone = p.whatsapp.replace(/^55(?=\d{10,11}$)/, '');
+    cli = await asaas(env, '/customers', 'POST', { name: p.nome, email: p.email, cpfCnpj: p.doc, notificationDisabled: true, ...(/^\d{2}9\d{8}$/.test(fone) ? { mobilePhone: fone } : {}) });
+  }
+  const d = await asaas(env, '/payments', 'POST', { customer: cli.id, billingType: tipo, value: p.valor, dueDate: addD(today, tipo === 'PIX' ? 1 : 3), description: 'Fine Gestor - licença de uso, pagamento único', externalReference: ref });
+  try { return await detalhesAsaas(env, d, tipo); }
+  catch (e) { await asaas(env, '/payments/' + d.id, 'DELETE').catch(() => {}); throw e; }   /* não deixa cobrança órfã antes de ir para a reserva */
+}
+
+async function igualSeguro(a, b) {
+  const h = async (t) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  const [x, y] = [await h(a), await h(b)];
+  let dif = 0; for (let i = 0; i < x.length; i++) dif |= x[i] ^ y[i];
+  return dif === 0;
+}
+const EVENTOS_ASAAS = /^PAYMENT_(CONFIRMED|RECEIVED|OVERDUE|DELETED|REFUNDED|PARTIALLY_REFUNDED|CHARGEBACK_REQUESTED)$/;
+async function handleAsaasWebhook(req, env, ctx, json) {
+  const senha = String(env.ASAAS_WEBHOOK_TOKEN || '').trim();
+  if (senha.length < 32 || !(await igualSeguro(req.headers.get('asaas-access-token') || '', senha))) return json({ error: 'não autorizado' }, 401);
+  let b; try { b = await req.json(); } catch (e) { return json({ error: 'dados' }, 400); }
+  const pay = b.payment || {}, id = String(pay.id || '');
+  if (!EVENTOS_ASAAS.test(String(b.event)) || !ASAAS_ID.test(id) || !String(pay.externalReference || '').startsWith(REF)) return json({ ok: true });
+  /* se algo falhar aqui, a resposta é erro e o Asaas envia de novo */
+  try { await tratarAsaas(env, ctx, id); } catch (e) { console.log('ERRO webhook asaas:', id, msgErro(e)); return json({ error: 'tente de novo' }, 500); }
+  if (/REFUNDED|CHARGEBACK/.test(b.event)) ctx.waitUntil(avisoPagamentos(env, (/CHARGEBACK/.test(b.event) ? '⚠️ <b>Pagamento contestado no Asaas</b>' : /PARTIALLY/.test(b.event) ? '↩️ <b>Reembolso parcial no Asaas</b>' : '↩️ <b>Reembolso feito no Asaas</b>') + '\nPedido: ' + esc(id) + '\nA licença continua ativa. Para desativar, abra o painel e use Reembolso.'));
+  return json({ ok: true });
+}
+/* confere a cobrança na API do Asaas e atualiza o pedido; pode rodar várias vezes sem duplicar */
+async function tratarAsaas(env, ctx, id) {
+  let d;
+  try { d = await asaas(env, '/payments/' + id); } catch (e) { if (e.http === 404) return; throw e; }
+  if (!String(d.externalReference || '').startsWith(REF)) return;
+  const sb = sbClient(env); if (!sb) throw new Error('Supabase não configurado');
+  const r = await sb('/orders?select=nome,email,whatsapp,valor,forma,status,documento&id=eq.' + id + '&limit=1');
+  if (!r.ok) throw new Error('consulta de pedido HTTP ' + r.status);
+  let o = ((await r.json()) || [])[0];
+  const st = statusAsaas(d);
+  if (st === 'rejected' && (d.deleted || d.status === 'OVERDUE')) {
+    if (o && o.status === 'aguardando') { await sb('/orders?id=eq.' + id + '&status=eq.aguardando', 'PATCH', { status: 'cancelado' }, 'return=minimal'); await logEvent(sb, id, 'cancelado', d.deleted ? 'cobrança apagada' : 'vencida sem pagamento'); }
+    return;
+  }
+  if (st !== 'approved' || (o && o.status === 'reembolsado')) return;
+  if (Number(d.value) + 0.005 < Number((o && o.valor) || env.PRICE)) { await logEvent(sb, id, 'valor_divergente', 'R$ ' + d.value); console.log('ERRO: valor pago menor que o do pedido', id); return; }
+  if (!o) { const c = await asaas(env, '/customers/' + d.customer); o = { nome: c.name, email: c.email, whatsapp: c.mobilePhone ? '55' + soNum(c.mobilePhone) : '', documento: soNum(c.cpfCnpj) }; }
+  const venda = { id, nome: o.nome || '', email: o.email || '', whatsapp: soNum(o.whatsapp), valor: Number(d.value), forma: d.billingType === 'PIX' ? 'pix' : 'boleto', documento: soNum(o.documento), gateway: 'Asaas' };
+  const lic = await ensureLicense(env, venda);
+  if (lic.nova) ctx.waitUntil(alertarVenda(env, venda, lic).catch((e) => console.log('ERRO no aviso:', msgErro(e))));
+}
+/* de hora em hora: confere os pedidos em aberto, para o caso de algum aviso de pagamento ter se perdido */
+async function conciliar(env, now) {
+  const sb = sbClient(env); if (!sb) return;
+  const r = await sb('/orders?select=id&status=eq.aguardando&created_at=gt.' + encodeURIComponent(new Date(now.getTime() - 10 * 86400000).toISOString()) + '&order=created_at.desc&limit=8');
+  if (!r.ok) { console.log('conciliação: consulta HTTP', r.status); return; }
+  for (const { id } of (await r.json()) || []) {
+    if (ORDER.test(id)) await notify(id, env);
+    else if (ASAAS_ID.test(id) && chaveAsaas(env)) { const espera = []; await tratarAsaas(env, { waitUntil: (x) => espera.push(x) }, id).catch((e) => console.log('conciliação:', id, msgErro(e))); await Promise.all(espera); }
+  }
+}
+
+/* --- Mercado Pago --- */
+const mpFetch = (env, path, opt = {}) => fetch('https://api.mercadopago.com' + path, {
+  ...opt, signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN, 'Content-Type': 'application/json', ...(opt.headers || {}) },
+});
+const RECUSA = {
+  insufficient_amount: 'O cartão está sem limite ou saldo para esta compra.', bad_filled_card_data: 'Confira os dados do cartão.', bad_filled_security_code: 'Confira o código de segurança do cartão.', bad_filled_date: 'Confira a validade do cartão.', bad_filled_card_number: 'Confira o número do cartão.',
+  required_call_for_authorize: 'O banco pediu a sua autorização. Ligue para o banco ou autorize no aplicativo e tente de novo.', card_disabled: 'O cartão está desativado. Fale com o banco ou use outro cartão.', max_attempts_exceeded: 'Muitas tentativas com este cartão. Use outro cartão ou pague com Pix.', cc_rejected_duplicated_payment: 'Já existe um pagamento igual com este cartão. Aguarde alguns minutos antes de tentar de novo.',
+};
+async function criarMp(env, p) {
+  const amount = p.valor.toFixed(2), partes = p.nome.split(/\s+/).filter(Boolean);
+  const payer = { email: p.email };
+  if (p.doc) payer.identification = { type: p.doc.length > 11 ? 'CNPJ' : 'CPF', number: p.doc };
+  let tries;
+  if (p.metodo === 'pix') tries = [{ payment_method: { id: 'pix', type: 'bank_transfer' }, expiration_time: 'P1D' }];
+  else if (p.metodo === 'cartao') tries = [{ payment_method: { id: p.bandeira, type: p.debito ? 'debit_card' : 'credit_card', token: String(p.token), installments: 1 } }];
+  else {
+    payer.first_name = partes[0] || ''; payer.last_name = partes.slice(1).join(' ') || partes[0] || ''; payer.address = p.endereco;
+    tries = ['boleto', 'bolbradesco'].map((id) => ({ payment_method: { id, type: 'ticket' }, expiration_time: 'P3D' }));
+  }
+  const description = ['Fine Gestor', p.nome, p.email, p.whatsapp].join(' | ');
+  let d = {}, ok = false;
+  for (let i = 0; i < tries.length && !ok; i++) {
+    const body = JSON.stringify({ type: 'online', processing_mode: 'automatic', total_amount: amount, external_reference: p.orderId, description, payer, transactions: { payments: [{ amount, ...tries[i] }] } });
+    /* mesma tentativa = mesma chave (não cobra duas vezes); dados corrigidos ou outro cartão = chave nova */
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)));
+    const chave = p.orderId + '-' + Array.from(h.slice(0, 8), (x) => x.toString(16).padStart(2, '0')).join('');
+    const r = await mpFetch(env, '/v1/orders', { method: 'POST', headers: { 'X-Idempotency-Key': chave }, body });
+    d = await r.json().catch(() => ({})); ok = r.ok;
+    if (!ok) console.log('Mercado Pago HTTP', r.status, (d.errors || []).map((e) => e.code).join(','));
+  }
+  const ordem = d.id ? d : d.data || {}, pay = ((ordem.transactions || {}).payments || [])[0] || {};
+  if (!ok || mapStatus(ordem.status) === 'rejected') {
+    const texto = JSON.stringify([pay.status_detail, d.errors]);
+    const motivo = Object.keys(RECUSA).find((k) => texto.includes(k));
+    if (p.metodo === 'cartao') return { error: motivo ? RECUSA[motivo] : 'O pagamento não foi aprovado. Tente outro cartão ou pague com Pix.' };
+    return { error: 'Não foi possível gerar a cobrança agora. Tente de novo em instantes ou escolha outra forma de pagamento.' };
+  }
+  const pm = pay.payment_method || {}, { today } = brtNow(new Date());
+  return { id: ordem.id, status: mapStatus(ordem.status), gateway: 'mercadopago', qr_code: pm.qr_code, qr_code_base64: pm.qr_code_base64, linha: pm.digitable_line, barra: pm.barcode_content, ticket_url: pm.ticket_url, vence: p.metodo === 'cartao' ? undefined : addD(today, p.metodo === 'pix' ? 1 : 3) };
+}
 
 
 /* ---------- alertas de vencimento por Telegram (clientes) ---------- */
@@ -147,10 +333,13 @@ async function runAlerts(env, now) {
   const todo = ((await r.json()) || []).filter((p) => p.last_sent !== today).slice(0, 20);   /* limite de chamadas por execução */
   if (!todo.length) return;
   const ids = todo.map((p) => p.user_id).join(',');
-  const lr = await sb('/licenses?select=user_id&status=eq.ativa&user_id=in.(' + ids + ')');
+  const fm = await sb('/family_members?select=member_id,owner_id&member_id=in.(' + ids + ')');   /* convidado usa a licença do dono */
+  const donoDe = new Map((fm.ok ? await fm.json() : []).map((x) => [x.member_id, x.owner_id]));
+  const todos = Array.from(new Set([...todo.map((p) => p.user_id), ...donoDe.values()])).join(',');
+  const lr = await sb('/licenses?select=user_id&status=eq.ativa&user_id=in.(' + todos + ')');
   const ok = new Set((lr.ok ? await lr.json() : []).map((l) => l.user_id));
   for (const p of todo) {
-    if (!ok.has(p.user_id)) continue;
+    if (!ok.has(donoDe.get(p.user_id) || p.user_id)) continue;
     const text = buildDigest(p.agenda, p.agenda_at, p.dias, today, now);
     let st = 200;
     if (text) st = await tgSend(token, p.chat_id, text);
@@ -202,7 +391,9 @@ async function handleSuporte(req, env, json) {
   let b; try { b = await req.json(); } catch (e) { return json({ error: 'dados' }, 400); }
   const assunto = String(b.assunto || '').trim(), mensagem = String(b.mensagem || '').trim();
   if (!assunto || !mensagem || assunto.length > 120 || mensagem.length > 2000) return json({ error: 'dados' }, 400);
-  const lr = await sb('/licenses?select=chave,order_id,nome&user_id=eq.' + user.id + '&status=eq.ativa&limit=1');
+  const fr = await sb('/family_members?select=owner_id&member_id=eq.' + user.id + '&limit=1');   /* convidado: vale a licença do dono */
+  const dono = fr.ok ? (((await fr.json()) || [])[0] || {}).owner_id : '';
+  const lr = await sb('/licenses?select=chave,order_id,nome&user_id=eq.' + (dono || user.id) + '&status=eq.ativa&limit=1');
   const lic = lr.ok ? ((await lr.json()) || [])[0] : null;
   if (!lic) return json({ error: 'licenca' }, 403);
   const cr = await sb('/support_tickets?select=id&user_id=eq.' + user.id + '&created_at=gt.' + encodeURIComponent(new Date(Date.now() - 3600 * 1000).toISOString()) + '&limit=10');
@@ -218,8 +409,8 @@ async function handleSuporte(req, env, json) {
   if (!tk || !chat) return json({ error: 'indisponivel' }, 503);
   const wa = zap ? 'https://wa.me/' + zap + '?text=' + enc('Olá' + (nome ? ', ' + nome.split(' ')[0] : '') + '! Sobre o seu chamado #' + ref + ' (' + assunto + '):') : '';
   const msgEsc = esc(mensagem).slice(0, 2500).replace(/&[a-z]*$/, '') + (esc(mensagem).length > 2500 ? '…' : '');
-  const html = '🔵 <b>Novo chamado #' + ref + '</b>\n\n<b>Assunto:</b> ' + esc(assunto) + '\n<b>Mensagem:</b>\n' + msgEsc + '\n\n<b>Cliente:</b> ' + esc(nome || '-') + '\n<b>E-mail:</b> ' + esc(user.email || '-') + '\n<b>WhatsApp:</b> ' + esc(zap || '-') + '\n<b>Chave:</b> <code>' + esc(lic.chave) + '</code>' + (wa ? '\n\n<a href="' + wa + '">📲 Responder pelo WhatsApp</a>' : '');
-  const plain = '🔵 Novo chamado #' + ref + '\n\nAssunto: ' + assunto + '\nMensagem:\n' + mensagem.slice(0, 2500) + '\n\nCliente: ' + (nome || '-') + '\nE-mail: ' + (user.email || '-') + '\nWhatsApp: ' + (zap || '-') + '\nChave: ' + lic.chave;
+  const html = '🔵 <b>Novo chamado #' + ref + '</b>\n\n<b>Assunto:</b> ' + esc(assunto) + '\n<b>Mensagem:</b>\n' + msgEsc + '\n\n<b>Cliente:</b> ' + esc(nome || '-') + '\n<b>E-mail:</b> ' + esc(user.email || '-') + (dono ? ' (convidado da família)' : '') + '\n<b>WhatsApp:</b> ' + esc(zap || '-') + '\n<b>Chave:</b> <code>' + esc(lic.chave) + '</code>' + (wa ? '\n\n<a href="' + wa + '">📲 Responder pelo WhatsApp</a>' : '');
+  const plain = '🔵 Novo chamado #' + ref + '\n\nAssunto: ' + assunto + '\nMensagem:\n' + mensagem.slice(0, 2500) + '\n\nCliente: ' + (nome || '-') + '\nE-mail: ' + (user.email || '-') + (dono ? ' (convidado da família)' : '') + '\nWhatsApp: ' + (zap || '-') + '\nChave: ' + lic.chave;
   const send = (extra, withTopic = true) => fetch('https://api.telegram.org/bot' + tk + '/sendMessage', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chat, disable_web_page_preview: true, ...(withTopic && topic ? { message_thread_id: topic } : {}), ...extra }),
@@ -235,8 +426,8 @@ async function handleSuporte(req, env, json) {
   return json({ ok: true, id: ref });
 }
 
-async function notify(id, env, mp) {
-  try { await notifyInner(id, env, mp); } catch (e) { console.log('ERRO no aviso:', e && e.message ? e.message : String(e)); }
+async function notify(id, env) {
+  try { await notifyInner(id, env); } catch (e) { console.log('ERRO no aviso:', e && e.message ? e.message : String(e)); }
 }
 
 const enc = (t) => encodeURIComponent(t).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
@@ -272,10 +463,9 @@ async function ensureLicense(env, order) {
     const j = await r.json();
     return j && j[0] ? j[0].chave : null;
   };
-  const o = await sb('/orders', 'POST', { id: order.id, nome: order.nome, email: order.email, whatsapp: order.whatsapp, valor: order.valor, forma: order.forma, status: 'pago' }, 'resolution=merge-duplicates,return=minimal');
-  if (!o.ok) throw new Error('gravar pedido HTTP ' + o.status);
   const had = await find();
-  if (had) return { chave: had, nova: false };
+  if (had) return { chave: had, nova: false };   /* já liberado: não mexe no pedido, que pode ter sido reembolsado depois */
+  await gravarPedido(sb, { id: order.id, nome: order.nome, email: order.email, whatsapp: order.whatsapp, valor: order.valor, forma: order.forma, status: 'pago', documento: order.documento }, 'merge-duplicates');
   for (let i = 0; i < 3; i++) {
     const chave = genKey();
     const r = await sb('/licenses', 'POST', { chave, order_id: order.id, email: order.email, nome: order.nome }, 'return=representation');
@@ -287,10 +477,8 @@ async function ensureLicense(env, order) {
   throw new Error('não foi possível criar a licença');
 }
 
-async function notifyInner(id, env, mp) {
-  const tgToken = String(env.TG_TOKEN || '').trim(), tgChat = String(env.TG_CHAT || '').trim(), topic = String(env.NTFY_TOPIC || '').trim();
-  if (!(tgToken && tgChat) && !topic) { console.log('ERRO: nenhum canal de alerta configurado (TG_TOKEN e TG_CHAT, ou NTFY_TOPIC)'); return; }
-  const r = await mp('/v1/orders/' + id);
+async function notifyInner(id, env) {
+  const r = await mpFetch(env, '/v1/orders/' + id);
   const d = await r.json();
   const pay0 = (((d.transactions || {}).payments || [])[0]) || {};
   console.log('webhook', id, 'GET order HTTP', r.status, 'status', d.status, 'pagamento', pay0.status);
@@ -310,19 +498,39 @@ async function notifyInner(id, env, mp) {
   const who = String(d.description || '').split(' | ').slice(1);
   const nome = who[0] || '', email = who[1] || '', zap = (who[2] || '').replace(/\D/g, '');
 
+  const venda = { id: d.id, nome, email, whatsapp: zap, valor: Number(d.total_amount), forma: pm.id || '', documento: soNum((((d.payer || {}).identification) || {}).number).slice(0, 14), gateway: 'Mercado Pago' };
   let lic = null;
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
     try {
-      lic = await ensureLicense(env, { id: d.id, nome, email, whatsapp: zap, valor: Number(d.total_amount), forma: pm.id || '' });
+      lic = await ensureLicense(env, venda);
       console.log('licença', lic.nova ? 'criada' : 'já existia');
       if (!lic.nova) return;               /* já foi avisado antes: não repete */
-    } catch (e) { console.log('ERRO licença:', e && e.message ? e.message : String(e)); }
+    } catch (e) { console.log('ERRO licença:', msgErro(e)); }
   } else if (env.SEEN) {
     if (await env.SEEN.get(id)) return; await env.SEEN.put(id, '1', { expirationTtl: 60 * 60 * 24 * 90 });
   }
 
+  await alertarVenda(env, venda, lic);
+}
+
+/* mensagem simples no tópico Pagamentos do grupo do dono */
+async function avisoPagamentos(env, html) {
+  const tk = String(env.TG_TOKEN || '').trim(), chat = String(env.TG_CHAT || '').trim(), topic = Number(String(env.TG_TOPIC || '').trim()) || 0;
+  if (!tk || !chat) return;
+  const r = await fetch('https://api.telegram.org/bot' + tk + '/sendMessage', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chat, ...(topic ? { message_thread_id: topic } : {}), text: html, parse_mode: 'HTML' }),
+  }).catch((e) => { console.log('aviso pagamentos: erro', msgErro(e)); });
+  if (r && !r.ok) console.log('aviso pagamentos: Telegram HTTP', r.status);
+}
+
+/* avisa o dono da venda aprovada, já com o link para enviar a chave ao cliente */
+async function alertarVenda(env, venda, lic) {
+  const tgToken = String(env.TG_TOKEN || '').trim(), tgChat = String(env.TG_CHAT || '').trim(), topic = String(env.NTFY_TOPIC || '').trim();
+  if (!(tgToken && tgChat) && !topic) { console.log('ERRO: nenhum canal de alerta configurado (TG_TOKEN e TG_CHAT, ou NTFY_TOPIC)'); return; }
+  const { nome, email, whatsapp: zap } = venda;
   const dados = 'Nome: ' + (nome || '-') + '\nE-mail: ' + (email || '-') + '\nWhatsApp: ' + (zap || '-') +
-    '\nValor: R$ ' + d.total_amount + '\nForma: ' + (pm.id || '-') + '\nPedido: ' + d.id + '\n\n';
+    '\nValor: R$ ' + venda.valor.toFixed(2) + '\nForma: ' + (venda.forma || '-') + '\nRecebido por: ' + venda.gateway + '\nPedido: ' + venda.id + '\n\n';
   let msg = dados, html = esc(dados);
   if (lic) {
     const app = String(env.APP_URL || 'https://pjmworkssaas.github.io/PJM-Finan-as/').trim();

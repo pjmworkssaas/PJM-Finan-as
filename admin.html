@@ -157,7 +157,7 @@ function vGeral(){
   h+='<div class="c"><h3>Últimas atividades</h3>'+(last.length?'<div class="tl">'+last.map(function(e){return '<div><i>'+fdate(e.at)+'</i>'+esc(evName(e.kind))+' <span class="mut">'+esc(e.detail||'')+'</span></div>';}).join('')+'</div>':'<p class="mut sm">Sem atividades ainda.</p>')+'</div>';
   return h;
 }
-function evName(k){return {pedido_criado:'Pedido criado',pago:'Pagamento confirmado',licenca_criada:'Licença criada',cancelado:'Pedido cancelado',desativada:'Licença desativada',reativada:'Licença reativada',liberada:'Licença liberada',reembolsado:'Reembolso',licenca_manual:'Licença manual',conta_excluida:'Conta excluída pelo cliente',nota_emitida:'Nota fiscal emitida',nota_dispensada:'Nota dispensada',nota_pendente:'Nota reaberta'}[k]||k;}
+function evName(k){return {pedido_criado:'Pedido criado',pago:'Pagamento confirmado',licenca_criada:'Licença criada',cancelado:'Pedido cancelado',gateway_reserva:'Asaas falhou, usou o Mercado Pago',valor_divergente:'Valor pago diferente do pedido',desativada:'Licença desativada',reativada:'Licença reativada',liberada:'Licença liberada',reembolsado:'Reembolso',licenca_manual:'Licença manual',conta_excluida:'Conta excluída pelo cliente',nota_emitida:'Nota fiscal emitida',nota_dispensada:'Nota dispensada',nota_pendente:'Nota reaberta'}[k]||k;}
 function vClientes(){
   var c=counts(ROWS),q=S.q.toLowerCase(),keys=['todos','ativo','aguardando_ativacao','aguardando_pgto','desativado','cancelado'];if(c.pago_sem_licenca)keys.push('pago_sem_licenca');
   var list=ROWS.filter(function(r){return (S.f==='todos'||r.st===S.f)&&(!q||[r.nome,r.email,r.whats,r.conta,r.l&&r.l.chave].join(' ').toLowerCase().indexOf(q)>=0);});
@@ -284,7 +284,7 @@ var A={
   reativar:function(v){var r=ROWS[v];patch('licenses',r.l.id,{status:r.l.user_id?'ativa':'disponivel'}).then(function(){return logEv(r.o&&r.o.id,'reativada',r.l.chave,r.l.id);}).then(function(){return done('Licença reativada');}).catch(erro);},
   liberar:function(v){var r=ROWS[v];if(!confirm('Liberar a chave para ser usada em outra conta? A conta atual perde o acesso.'))return;
     patch('licenses',r.l.id,{status:'disponivel',user_id:null,activated_at:null}).then(function(){return logEv(r.o&&r.o.id,'liberada','era da conta '+r.conta,r.l.id);}).then(function(){return done('Chave liberada');}).catch(erro);},
-  reembolso:function(v){var r=ROWS[v];if(!confirm('Marcar como reembolsado e desativar a licença? (O dinheiro é devolvido pelo Mercado Pago.)'))return;
+  reembolso:function(v){var r=ROWS[v];if(!confirm('Marcar como reembolsado e desativar a licença? (O dinheiro é devolvido pelo '+(/^pay_/.test(r.o.id)?'Asaas':'Mercado Pago')+'.)'))return;
     patch('orders',r.o.id,{status:'reembolsado'}).then(function(){return r.l?patch('licenses',r.l.id,{status:'cancelada'}):0;}).then(function(){return logEv(r.o.id,'reembolsado',brl(r.o.valor),r.l&&r.l.id);}).then(function(){return done('Reembolso registrado');}).catch(erro);},
   pessoas:function(v){var r=ROWS[v];if(!r||!r.l)return;var n=parseInt(prompt('Quantas pessoas (dono incluso) esta licença pode ter? De 1 a 20.',r.l.max_membros||4),10);
     if(isNaN(n))return;if(n<1||n>20){alert('Digite um número de 1 a 20.');return;}
