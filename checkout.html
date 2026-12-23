@@ -8,7 +8,6 @@
 <title>Finalizar compra — Fine Gestor</title>
 <link rel="icon" href="icon-192.png">
 <link rel="preload" href="landing/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<script src="https://sdk.mercadopago.com/js/v2"></script>
 <style>
 @font-face{font-family:Gabarito;src:url(landing/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
 /* Mesmo visual da landing.html */
@@ -33,14 +32,32 @@ input{width:100%;height:56px;padding:0 16px;border:2px solid #7fa197;border-radi
 .btn:hover{background:#0b4a40}.btn.o{background:#fff;color:var(--mata)}.btn.o:hover{background:var(--nevoa)}
 .err{color:#b3261e;font-weight:500;font-size:16px}.err:not(:empty){margin-top:14px}
 .back{border:0;background:none;color:var(--mata);font:500 16px Gabarito,"Trebuchet MS",sans-serif;text-decoration:underline;text-underline-offset:4px;padding:10px 0;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.6;cursor:wait}
+.formas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;padding:0;margin:20px 0 0}.formas legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.formas label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:14px 6px 12px;border:2px solid var(--linha);border-radius:20px 6px;cursor:pointer;text-align:center;line-height:1.2}
+.formas input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.formas svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.formas small{font-weight:400;font-size:14px;color:var(--texto)}
+.formas label:hover{border-color:#7fa197}.formas label:has(:checked){border-color:var(--mata);background:var(--nevoa)}
+.formas label:has(:focus-visible){outline:3px solid var(--mata);outline-offset:3px}
+.painel{margin-top:22px}.duas{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.duas.tl{grid-template-columns:2fr 1fr}
+.campo{height:56px;padding:0 16px;border:2px solid #7fa197;border-radius:8px;background:#fff;overflow:hidden}
+.campo.foco{outline:3px solid var(--mata);outline-offset:3px}.campo.ruim,input.ruim{border-color:#b3261e}
+.dica{font-size:15px;margin-top:6px}
+.dados{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin:20px 0 0;padding:16px 0;border-top:2px dashed var(--linha);border-bottom:2px dashed var(--linha);text-align:left}
+.dados dt{font-size:15px}.dados dd{margin:0;font-weight:700;font-size:21px;color:var(--mata)}
+.codigo{margin:18px 0 0;padding:14px 16px;border-radius:8px;background:var(--nevoa);color:var(--mata);font:500 16px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;text-align:left}
+#pixcode{font-size:13px;max-height:92px;overflow:auto}
+#barras{display:block;width:100%;height:84px;margin-top:20px;background:#fff}
 .centro{text-align:center}.seguro{font-size:15px;text-align:center}
-#pixqr{width:224px;height:224px;margin:18px auto;display:block}#pixcode{font-size:14px}
+#pixqr{width:252px;height:252px;padding:12px;margin:22px auto 0;display:block;border:3px solid var(--menta);border-radius:36px 10px;background:#fff}
 .hide{display:none}
 @media(max-width:800px){
   body{background:linear-gradient(var(--menta) 380px,var(--nevoa) 380px) no-repeat,var(--nevoa)}
   .topo{height:64px;padding:0 18px}.topo .brand{font-size:19px}.brand img{width:32px;height:32px}
   .w{grid-template-columns:minmax(0,1fr);gap:22px;padding:10px 18px 48px}
   .sum #preco{font-size:52px;margin:6px 0 4px}.sum .nome{font-size:20px}.sum p{font-size:17px}
+  .formas{gap:8px}.formas small{font-size:13px}
   .c{padding:28px 20px;border-radius:44px 10px}
 }
 </style>
@@ -56,27 +73,59 @@ input{width:100%;height:56px;padding:0 16px;border:2px solid #7fa197;border-radi
     <label for="n">Nome completo</label><input id="n" autocomplete="name">
     <label for="e">E-mail</label><input id="e" type="email" autocomplete="email">
     <label for="w">WhatsApp (com DDD)</label><input id="w" inputmode="tel" autocomplete="tel" placeholder="(00) 90000-0000">
+    <label for="d">CPF ou CNPJ</label><input id="d" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" aria-describedby="dd"><p class="dica" id="dd">Usado na cobrança e na nota fiscal.</p>
     <div class="err" id="err1" role="alert"></div>
     <button class="btn" id="go">Continuar para o pagamento</button>
   </div>
 
   <div class="c hide" id="s2">
     <div class="cab"><h1>Pagamento</h1><button class="back" id="back" type="button">Alterar dados</button></div>
-    <div id="brick"></div><div class="err" id="err2" role="alert"></div>
+    <fieldset class="formas"><legend>Forma de pagamento</legend>
+      <label><input type="radio" name="forma" value="pix" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l8.800 8.800-8.800 8.800L3.200 12zM7.500 7.700l4.500 4.500 4.500-4.500M7.500 16.300l4.500-4.500 4.500 4.500"/></svg>Pix<small>na hora</small></label>
+      <label><input type="radio" name="forma" value="cartao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.500h18v11H3zM3 10.200h18M6.500 14.300h4"/></svg>Cartão<small>à vista</small></label>
+      <label><input type="radio" name="forma" value="boleto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12M7.500 6v12M10 6v12M13.500 6v12M16.500 6v12M20 6v12"/></svg>Boleto<small>até 3 dias úteis</small></label>
+    </fieldset>
+    <div class="painel" id="p-pix"><p class="mut">Geramos um QR Code e um código para copiar. Você paga no aplicativo do seu banco e a confirmação aparece aqui.</p></div>
+    <div class="painel hide" id="p-cartao">
+      <label for="cn">Nome impresso no cartão</label><input id="cn" autocomplete="cc-name">
+      <label id="l-num">Número do cartão</label><div class="campo" id="mp-num"></div>
+      <div class="duas"><div><label id="l-val">Validade</label><div class="campo" id="mp-val"></div></div><div><label id="l-cvv">Código de segurança</label><div class="campo" id="mp-cvv"></div></div></div>
+      <label for="cd">CPF ou CNPJ do titular</label><input id="cd" inputmode="numeric" autocomplete="off">
+      <p class="dica">Os dados do cartão vão direto para o Mercado Pago. O Fine Gestor não recebe nem guarda o número.</p>
+    </div>
+    <div class="painel hide" id="p-boleto"><p class="mut">O boleto vence em 3 dias. Depois de pago, a confirmação pode levar até 3 dias úteis.</p>
+      <div class="hide" id="ender"><p class="mut" style="margin-top:14px"><b>Falta o seu endereço.</b> O banco exige para emitir este boleto.</p>
+        <div class="duas"><div><label for="cep">CEP</label><input id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></div><div><label for="num">Número</label><input id="num"></div></div>
+        <label for="rua">Rua</label><input id="rua" autocomplete="address-line1">
+        <label for="bai">Bairro</label><input id="bai" autocomplete="address-level3">
+        <div class="duas tl"><div><label for="cid">Cidade</label><input id="cid" autocomplete="address-level2"></div><div><label for="uf">Estado</label><input id="uf" maxlength="2" autocomplete="address-level1" placeholder="UF"></div></div>
+      </div></div>
+    <div class="err" id="err2" role="alert"></div>
+    <button class="btn" id="pagar" type="button">Gerar Pix</button>
   </div>
 
   <div class="hide" id="s3" aria-live="polite">
     <div class="c hide" id="okbox"><h1>Pagamento confirmado!</h1><p class="mut">Obrigado! Enviaremos a sua chave de ativação para o WhatsApp <b id="okw"></b> e para o e-mail <b id="oke"></b> em breve. Guarde esta página até receber.</p>
       <a class="btn" href="index.html">Abrir o Fine Gestor</a></div>
-    <div class="c hide" id="waitbox"><h1>Aguardando o pagamento</h1><p class="mut">Pague com o QR Code, o código Pix ou o boleto abaixo. Assim que for confirmado, esta tela avisa você. No boleto, a confirmação pode levar alguns dias úteis.</p></div>
-    <div class="c hide" id="failbox"><h1>Pagamento não concluído</h1><p class="mut">O pagamento não foi aprovado. Você pode tentar de novo com outra forma de pagamento.</p><button class="btn" onclick="location.reload()">Tentar novamente</button></div>
-    <div class="c centro hide" id="pixbox"><h2>Pague com Pix</h2><p class="mut">Escaneie o QR Code no app do seu banco ou copie o código.</p>
+    <div class="c hide" id="waitbox"><h1>Pagamento em análise</h1><p class="mut">O banco está conferindo o seu pagamento. Assim que for confirmado, esta tela avisa você.</p></div>
+    <div class="c hide" id="failbox"><h1 id="failt">Pagamento não concluído</h1><p class="mut">Nada foi cobrado. Você pode tentar de novo ou escolher outra forma de pagamento.</p><button class="btn" id="denovo" type="button">Tentar novamente</button></div>
+    <div class="c centro hide" id="pixbox"><h1>Pague com Pix</h1><p class="mut">Abra o aplicativo do seu banco, escaneie o QR Code ou use o Pix copia e cola.</p>
       <img id="pixqr" alt="QR Code Pix">
-      <input id="pixcode" readonly aria-label="Código Pix"><button class="btn o" id="pixcopy" type="button">Copiar código Pix</button></div>
-    <div class="c centro hide" id="bolbox"><h2>Boleto gerado</h2><p class="mut">Abra o boleto para ver o código de barras ou baixar o PDF.</p>
-      <a class="btn" id="bollink" target="_blank" rel="noopener">Abrir boleto</a></div>
+      <dl class="dados"><div><dt>Valor</dt><dd data-valor></dd></div><div><dt>Pague até</dt><dd data-vence></dd></div></dl>
+      <div class="codigo" id="pixcode" tabindex="0" aria-label="Código Pix copia e cola"></div>
+      <button class="btn" type="button" data-copiar="pixcode">Copiar código Pix</button>
+      <p class="mut" style="margin-top:16px">Aguardando o pagamento. Esta tela avisa você assim que ele for confirmado.</p>
+      <button class="back" type="button" data-outra>Escolher outra forma de pagamento</button></div>
+    <div class="c centro hide" id="bolbox"><h1>Boleto pronto para pagar</h1><p class="mut">Use a câmera do aplicativo do banco no código de barras ou copie a linha digitável.</p>
+      <dl class="dados"><div><dt>Valor</dt><dd data-valor></dd></div><div><dt>Vencimento</dt><dd data-vence></dd></div></dl>
+      <svg id="barras" role="img" aria-label="Código de barras do boleto" preserveAspectRatio="none"></svg>
+      <div class="codigo" id="linha"></div>
+      <button class="btn" id="lincopy" type="button" data-copiar="linha">Copiar linha digitável</button>
+      <a class="btn o" id="bollink" target="_blank" rel="noopener">Abrir o boleto em PDF</a>
+      <p class="mut" style="margin-top:16px">A confirmação pode levar até 3 dias úteis. Você pode fechar esta página: a chave vai para o seu WhatsApp ou e-mail.</p>
+      <button class="back" type="button" data-outra>Escolher outra forma de pagamento</button></div>
   </div>
-  <p class="seguro">Pagamento processado com segurança pelo Mercado Pago.</p>
+  <p class="seguro">Pagamento processado com segurança pelo Asaas ou pelo Mercado Pago.</p>
   </div>
 </main>
 
@@ -88,65 +137,169 @@ var CONFIG={
   preco:59.90                                /* só para exibir; o valor cobrado é o do servidor */
 };
 /* ========================== */
-var $=function(i){return document.getElementById(i);},buyer={},mp=null,orderId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
-$('preco').textContent=CONFIG.preco.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function show(a,b){$(a).classList.add('hide');$(b).classList.remove('hide');}
+var $=function(i){return document.getElementById(i);},todos=function(q){return Array.prototype.slice.call(document.querySelectorAll(q));};
+var CHAVE='fg-compra',buyer={},orderId=novoId(),timer=null;
+var real=function(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});},num=function(v){return String(v||'').replace(/\D/g,'');};
+$('preco').textContent=real(CONFIG.preco);
+
+function novoId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'fg-'+Date.now()+'-'+String(Math.random()).slice(2);}
+/* só nesta aba: permite recarregar a página sem gerar outra cobrança */
+function guardar(o){try{o?sessionStorage.setItem(CHAVE,JSON.stringify(o)):sessionStorage.removeItem(CHAVE);}catch(e){}}
+function lerGuardado(){try{return JSON.parse(sessionStorage.getItem(CHAVE)||'null');}catch(e){return null;}}
+function etapa(id){['s1','s2','s3'].forEach(function(x){$(x).classList.toggle('hide',x!==id);});window.scrollTo(0,0);}
+function caixa(id){['okbox','waitbox','failbox','pixbox','bolbox'].forEach(function(x){$(x).classList.toggle('hide',x!==id);});}
+
+function docOk(d){
+  if(!/^(\d{11}|\d{14})$/.test(d)||/^(\d)\1+$/.test(d))return false;
+  var dv=function(p){var s=p.reduce(function(t,x,i){return t+x*Number(d[i]);},0)%11;return s<2?0:11-s;};
+  var a=d.length===11?[10,9,8,7,6,5,4,3,2]:[5,4,3,2,9,8,7,6,5,4,3,2],b=[d.length===11?11:6].concat(a);
+  return dv(a)===Number(d[a.length])&&dv(b)===Number(d[b.length]);
+}
+function docFmt(v){var d=num(v).slice(0,14);return d.length<=11?d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2'):d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})$/,'$1.$2.$3/$4-$5').replace(/-$/,'');}
+['d','cd'].forEach(function(i){$(i).oninput=function(){if(this.selectionStart===this.value.length)this.value=docFmt(this.value);};$(i).onblur=function(){this.value=docFmt(this.value);};});
 
 $('go').onclick=function(){
-  var n=$('n').value.trim(),e=$('e').value.trim(),w=$('w').value.replace(/\D/g,'');
-  if(n.length<3||n.indexOf(' ')<0)return $('err1').textContent='Informe o nome completo.';
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return $('err1').textContent='Informe um e-mail válido.';
-  if(w.length<10||w.length>13)return $('err1').textContent='Informe o WhatsApp com DDD.';
-  buyer={nome:n,email:e,whats:w.length<=11?'55'+w:w};$('err1').textContent='';
-  show('s1','s2');mount();
+  var n=$('n').value.trim(),e=$('e').value.trim(),w=num($('w').value),d=num($('d').value);
+  var erro=function(id,t){$('err1').textContent=t;['n','e','w','d'].forEach(function(x){$(x).classList.toggle('ruim',x===id);});if(id)$(id).focus();};
+  if(n.length<3||n.indexOf(' ')<0)return erro('n','Informe o nome completo.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return erro('e','Informe um e-mail válido.');
+  if(w.length<10||w.length>13)return erro('w','Informe o WhatsApp com DDD.');
+  if(!docOk(d))return erro('d','Confira o CPF ou CNPJ.');
+  erro('','');
+  var novo={nome:n,email:e,whats:w.length<=11?'55'+w:w,doc:d};
+  if(buyer.doc&&JSON.stringify(novo)!==JSON.stringify(buyer))orderId=novoId();   /* dados corrigidos: é outra cobrança */
+  buyer=novo;
+  if(!$('cn').value)$('cn').value=n;if(!$('cd').value)$('cd').value=docFmt(d);
+  etapa('s2');cartaoPronto().catch(function(){});
 };
-$('back').onclick=function(){$('s2').classList.add('hide');$('s1').classList.remove('hide');};
+$('back').onclick=function(){etapa('s1');};
 
-function mount(){
-  if($('brick').firstChild)return;
-  if(CONFIG.publicKey.indexOf('COLE')===0){$('err2').textContent='Checkout ainda não configurado (Public Key).';return;}
+/* ---------- escolha da forma ---------- */
+var forma=function(){return document.querySelector('[name=forma]:checked').value;};
+function pintar(){
+  ['pix','cartao','boleto'].forEach(function(f){$('p-'+f).classList.toggle('hide',f!==forma());});
+  $('err2').textContent='';$('pagar').textContent={pix:'Gerar Pix de ',cartao:'Pagar ',boleto:'Gerar boleto de '}[forma()]+real(CONFIG.preco);
+}
+todos('[name=forma]').forEach(function(x){x.onchange=function(){pintar();if(forma()==='cartao')cartaoPronto().catch(function(e){$('err2').textContent=e.message;});};});
+pintar();
+
+/* ---------- cartão: os três campos são do Mercado Pago, com o visual do Fine ---------- */
+var mp=null,carga=null,meio=null,campos={};
+function cartaoPronto(){
+  if(carga)return carga;
+  carga=new Promise(function(ok,nao){
+    var falha=function(){carga=null;nao(new Error('O pagamento com cartão não carregou. Tente de novo ou pague com Pix.'));};
+    var s=document.createElement('script');s.src='https://sdk.mercadopago.com/js/v2';s.onerror=falha;
+    s.onload=function(){try{montar();ok();}catch(e){falha();}};
+    document.head.appendChild(s);
+  });
+  return carga;
+}
+function montar(){
   mp=new MercadoPago(CONFIG.publicKey,{locale:'pt-BR'});
-  mp.bricks().create('payment','brick',{
-    initialization:{amount:CONFIG.preco,payer:{email:buyer.email}},
-    customization:{paymentMethods:{creditCard:'all',debitCard:'all',ticket:'all',bankTransfer:'all',maxInstallments:1},visual:{style:{theme:'default',customVariables:{baseColor:'#06302a',baseColorFirstVariant:'#0b4a40',baseColorSecondVariant:'#06302a',textPrimaryColor:'#06302a',textSecondaryColor:'#33524c',buttonTextColor:'#ffffff',outlinePrimaryColor:'#7fa197'}}}},
-    callbacks:{
-      onReady:function(){},
-      onError:function(){$('err2').textContent='Não foi possível carregar o pagamento. Atualize a página.';},
-      onSubmit:function(p,add){
-        return new Promise(function(res,rej){
-          $('err2').textContent='';
-          fetch(CONFIG.api+'/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({formData:p.formData,selected:p.selectedPaymentMethod,paymentTypeId:add&&add.paymentTypeId,nome:buyer.nome,whatsapp:buyer.whats,orderId:orderId})})
-          .then(function(r){return r.json();})
-          .then(function(d){if(d.error||!d.id){$('err2').textContent=d.error||'Pagamento não aceito.';rej();return;}res();done(d);})
-          .catch(function(){$('err2').textContent='Falha de conexão. Tente novamente.';rej();});
-        });
-      }
-    }
+  var estilo={fontSize:'18px',fontFamily:'Gabarito, sans-serif',color:'#06302a',placeholderColor:'#5f7d75',height:'52px'},fonte=[{src:'https://fonts.googleapis.com/css2?family=Gabarito'}];
+  [['cardNumber','mp-num','0000 0000 0000 0000','Número do cartão'],['expirationDate','mp-val','MM/AA','Validade'],['securityCode','mp-cvv','CVV','Código de segurança']].forEach(function(c){
+    $(c[1]).textContent='';
+    var f=campos[c[0]]=mp.fields.create(c[0],{placeholder:c[2],style:estilo,customFonts:fonte,srLabel:c[3],ariaRequired:true}).mount(c[1]);
+    f.on('focus',function(){$(c[1]).classList.add('foco');});f.on('blur',function(){$(c[1]).classList.remove('foco');});
+    f.on('validityChange',function(e){if(!(e.errorMessages||[]).length)$(c[1]).classList.remove('ruim');});
+  });
+  campos.cardNumber.on('binChange',function(e){if(e.bin)$('mp-num').classList.remove('ruim');meio=e.bin?buscarMeio(e.bin):null;});
+}
+function buscarMeio(bin){
+  return mp.getPaymentMethods({bin:bin}).then(function(r){
+    var l=r.results||[],m=l.filter(function(x){return x.payment_type_id==='credit_card';})[0]||l[0],c=m&&m.settings&&m.settings[0];
+    if(c){campos.cardNumber.update({settings:c.card_number});campos.securityCode.update({settings:c.security_code});}
+    return m||null;
+  }).catch(function(){return null;});
+}
+function dadosCartao(){
+  var nome=$('cn').value.trim(),doc=num($('cd').value);
+  if(nome.length<3)return Promise.reject(new Error('Informe o nome impresso no cartão.'));
+  if(!docOk(doc))return Promise.reject(new Error('Confira o CPF ou CNPJ do titular.'));
+  return cartaoPronto().then(function(){return meio;}).then(function(m){
+    if(!m){$('mp-num').classList.add('ruim');throw new Error('Confira o número do cartão.');}
+    return mp.fields.createCardToken({cardholderName:nome,identificationType:doc.length>11?'CNPJ':'CPF',identificationNumber:doc}).then(function(t){
+      if(!t||!t.id)throw 0;
+      return {token:t.id,bandeira:m.id,debito:m.payment_type_id==='debit_card'};
+    }).catch(function(e){
+      var onde={cardNumber:'mp-num',expirationDate:'mp-val',expirationMonth:'mp-val',expirationYear:'mp-val',securityCode:'mp-cvv'};
+      (Array.isArray(e)?e:[e]).forEach(function(x){var i=x&&onde[x.field];if(i)$(i).classList.add('ruim');});
+      throw new Error('Confira o número, a validade e o código do cartão.');
+    });
   });
 }
 
-function done(d){
-  $('s2').classList.add('hide');$('s3').classList.remove('hide');
-  $('okw').textContent=buyer.whats;$('oke').textContent=buyer.email;
-  if(d.status==='rejected'){$('failbox').classList.remove('hide');return;}
-  if(d.status==='approved'){$('okbox').classList.remove('hide');return;}
-  $('waitbox').classList.remove('hide');
+/* ---------- gerar a cobrança ---------- */
+function endereco(){return {cep:num($('cep').value),numero:$('num').value.trim(),rua:$('rua').value.trim(),bairro:$('bai').value.trim(),cidade:$('cid').value.trim(),uf:$('uf').value.trim().toUpperCase()};}
+$('pagar').onclick=function(){
+  var b=$('pagar'),f=forma(),corpo={metodo:f,orderId:orderId,nome:buyer.nome,email:buyer.email,whatsapp:buyer.whats,doc:buyer.doc},comEnd=!$('ender').classList.contains('hide');
+  $('err2').textContent='';
+  if(f==='boleto'&&comEnd){
+    corpo.endereco=endereco();var e=corpo.endereco;
+    if(e.cep.length!==8||!e.numero||!e.rua||!e.bairro||!e.cidade||!/^[A-Z]{2}$/.test(e.uf)){$('err2').textContent='Preencha o endereço completo.';return;}
+  }
+  var travar=function(sim){b.disabled=sim;todos('[name=forma]').forEach(function(x){x.disabled=sim;});$('back').disabled=sim;};
+  travar(true);b.textContent=f==='cartao'?'Processando…':'Gerando…';
+  (f==='cartao'?dadosCartao():Promise.resolve({})).then(function(c){
+    for(var k in c)corpo[k]=c[k];
+    return fetch(CONFIG.api+'/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)}).then(function(r){return r.json();},function(){throw new Error('Falha de conexão. Tente novamente.');});
+  }).then(function(d){
+    if(d.precisa==='endereco'){travar(false);pintar();$('ender').classList.remove('hide');$('cep').focus();return;}
+    if(d.error||!d.id)throw new Error(d.error||'Pagamento não aceito.');
+    travar(false);pintar();guardar({d:d,buyer:buyer,orderId:orderId});mostrar(d);
+  }).catch(function(e){travar(false);pintar();$('err2').textContent=e.message||'Falha de conexão. Tente novamente.';});
+};
+
+/* ---------- resultado ---------- */
+/* código de barras do boleto (Intercalado 2 de 5, 44 números) */
+function barras(cod){
+  var T=['nnwwn','wnnnw','nwnnw','wwnnn','nnwnw','wnwnn','nwwnn','nnnww','wnnwn','nwnwn'],x=10,h='',larg=function(c){return c==='w'?3:1;};
+  var barra=function(l){h+='<rect x="'+x+'" y="0" width="'+l+'" height="60"/>';x+=l;};
+  barra(1);x++;barra(1);x++;
+  for(var i=0;i<cod.length;i+=2)for(var k=0;k<5;k++){barra(larg(T[cod[i]][k]));x+=larg(T[cod[i+1]][k]);}
+  barra(3);x++;barra(1);
+  $('barras').setAttribute('viewBox','0 0 '+(x+10)+' 60');$('barras').setAttribute('shape-rendering','crispEdges');$('barras').innerHTML=h;
+}
+function linhaFmt(v){var d=num(v);return d.length===47?d.replace(/^(.{5})(.{5})(.{5})(.{6})(.{5})(.{6})(.)(.{14})$/,'$1.$2 $3.$4 $5.$6 $7 $8'):v;}
+function mostrar(d){
+  etapa('s3');$('okw').textContent='+'+buyer.whats;$('oke').textContent=buyer.email;
+  if(d.status==='approved'){guardar(null);return caixa('okbox');}
+  if(d.status==='rejected')return falhou();
+  todos('[data-valor]').forEach(function(x){x.textContent=real(d.valor||CONFIG.preco);});
+  todos('[data-vence]').forEach(function(x){x.textContent=d.vence?d.vence.slice(8,10)+'/'+d.vence.slice(5,7)+'/'+d.vence.slice(0,4):'';x.parentNode.classList.toggle('hide',!d.vence);});
   if(d.qr_code){
-    if(d.qr_code_base64)$('pixqr').src='data:image/png;base64,'+d.qr_code_base64;else $('pixqr').style.display='none';
-    $('pixcode').value=d.qr_code;$('pixbox').classList.remove('hide');
-  }else if(d.ticket_url){$('bollink').href=d.ticket_url;$('bolbox').classList.remove('hide');}
-  poll(d.id);
+    $('pixqr').classList.toggle('hide',!d.qr_code_base64);if(d.qr_code_base64)$('pixqr').src='data:image/png;base64,'+d.qr_code_base64;
+    $('pixcode').textContent=d.qr_code;caixa('pixbox');
+  }else if(d.linha||d.ticket_url){
+    var cod=num(d.barra),tem=cod.length===44;$('barras').classList.toggle('hide',!tem);if(tem)barras(cod);
+    $('linha').textContent=linhaFmt(d.linha||'');['linha','lincopy'].forEach(function(i){$(i).classList.toggle('hide',!d.linha);});
+    $('bollink').classList.toggle('hide',!/^https:/.test(d.ticket_url||''));$('bollink').href=/^https:/.test(d.ticket_url||'')?d.ticket_url:'#';caixa('bolbox');
+  }else caixa('waitbox');
+  acompanhar(d);
 }
-$('pixcopy').onclick=function(){var i=$('pixcode');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand('copy');});this.textContent='Código copiado ✓';};
-function poll(id){
-  var t0=Date.now(),iv=setInterval(function(){
-    if(Date.now()-t0>3*3600*1000)return clearInterval(iv);
-    fetch(CONFIG.api+'/status?id='+id).then(function(r){return r.json();}).then(function(s){
-      if(s.status==='approved'){clearInterval(iv);$('waitbox').classList.add('hide');$('pixbox').classList.add('hide');$('bolbox').classList.add('hide');$('okbox').classList.remove('hide');window.scrollTo(0,0);}
-      else if(s.status==='rejected'||s.status==='cancelled'){clearInterval(iv);$('waitbox').classList.add('hide');$('pixbox').classList.add('hide');$('bolbox').classList.add('hide');$('failbox').classList.remove('hide');}
+function falhou(t){guardar(null);orderId=novoId();$('failt').textContent=t||'Pagamento não concluído';caixa('failbox');}
+function outraForma(){clearInterval(timer);guardar(null);etapa('s2');cartaoPronto().catch(function(){});pintar();}
+$('denovo').onclick=outraForma;todos('[data-outra]').forEach(function(x){x.onclick=outraForma;});
+todos('[data-copiar]').forEach(function(b){var t=b.textContent;b.onclick=function(){
+  var el=$(b.getAttribute('data-copiar')),txt=el.id==='linha'?num(el.textContent):el.textContent,sel=function(){var g=document.createRange();g.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(g);};
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(function(){sel();if(!document.execCommand('copy'))throw 0;}).then(function(){b.textContent='Copiado ✓';setTimeout(function(){b.textContent=t;},2500);},function(){});
+};});
+function acompanhar(d){
+  var t0=Date.now();clearInterval(timer);
+  var ver=function(){
+    if(document.hidden)return;
+    if(Date.now()-t0>3*3600*1000)return clearInterval(timer);
+    fetch(CONFIG.api+'/status?id='+encodeURIComponent(d.id)).then(function(r){return r.json();}).then(function(s){
+      if($('s3').classList.contains('hide'))return;
+      if(s.status==='approved'){clearInterval(timer);guardar(null);caixa('okbox');window.scrollTo(0,0);}
+      else if(s.status==='rejected'){clearInterval(timer);falhou(d.qr_code?'Este Pix expirou':d.linha?'Este boleto venceu':'');}
     }).catch(function(){});
-  },6000);
+  };
+  timer=setInterval(ver,d.linha?30000:6000);
 }
+/* página recarregada: volta para a cobrança que já existe */
+(function(){var g=lerGuardado();if(g&&g.d&&g.d.id&&g.buyer){buyer=g.buyer;orderId=g.orderId;$('n').value=buyer.nome;$('e').value=buyer.email;$('w').value=buyer.whats.replace(/^55/,'');$('d').value=docFmt(buyer.doc);$('cn').value=buyer.nome;$('cd').value=docFmt(buyer.doc);mostrar(g.d);}})();
 </script>
 </body>
 </html>
