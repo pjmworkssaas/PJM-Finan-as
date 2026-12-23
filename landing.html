@@ -3,100 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fine Gestor: controle financeiro com pagamento único</title>
-<meta name="description" content="Veja o que falta pagar no mês, as faturas dos cartões e o que sobra. No celular e no computador, para até 4 pessoas. Pagamento único de R$ 59,90, sem mensalidade.">
-<meta name="theme-color" content="#08d9a6">
+<title>Fine Gestor: controle financeiro sem mensalidade</title>
+<meta name="description" content="Veja todas as contas do mês antes que elas vençam. Contas, cartões e dívidas no celular e no computador, para até 4 pessoas. R$ 59,90, pagamento único.">
+<meta name="theme-color" content="#06302a">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="Fine Gestor: saiba quanto ainda falta pagar este mês">
+<meta property="og:title" content="Fine Gestor: veja todas as contas do mês antes que elas vençam">
 <meta property="og:description" content="Contas, cartões e dívidas em um só lugar. Pagamento único de R$ 59,90, sem mensalidade.">
 <meta property="og:url" content="https://pjmworkssaas.github.io/PJM-Finan-as/landing.html">
 <meta property="og:image" content="https://pjmworkssaas.github.io/PJM-Finan-as/landing/compartilhar.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://pjmworkssaas.github.io/PJM-Finan-as/landing.html">
 <link rel="icon" href="icon-192.png">
 <link rel="preload" href="landing/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fine Gestor", "applicationCategory": "FinanceApplication", "operatingSystem": "Android, iOS, Windows, macOS", "url": "https://pjmworkssaas.github.io/PJM-Finan-as/landing.html", "image": "https://pjmworkssaas.github.io/PJM-Finan-as/landing/compartilhar.jpg", "offers": {"@type": "Offer", "price": "59.90", "priceCurrency": "BRL", "url": "https://pjmworkssaas.github.io/PJM-Finan-as/checkout.html"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Preciso conectar minha conta do banco?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Você lança as contas e os gastos. Se quiser adiantar, importe o arquivo de extrato que o seu banco oferece, em CSV ou OFX. O Fine Gestor nunca pede a senha do banco."}}, {"@type": "Question", "name": "Vou pagar alguma mensalidade depois?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O pagamento é único, de R$ 59,90, e a mesma licença vale para até 4 pessoas."}}, {"@type": "Question", "name": "Funciona no iPhone e no Android?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, e também no computador. No Android, abra no Chrome, toque no menu ⋮ e em “Instalar app”. No iPhone, abra no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”. No computador, use o ícone de instalar na barra de endereço do Chrome ou do Edge."}}, {"@type": "Question", "name": "Funciona sem internet?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Depois de aberto uma vez, você consulta e lança sem internet. Quando a conexão volta, os dados são enviados para a sua conta."}}, {"@type": "Question", "name": "Onde ficam os meus dados?", "acceptedAnswer": {"@type": "Answer", "text": "Na sua conta, em um servidor na nuvem, com uma cópia no seu aparelho para uso sem internet. O acesso é com e-mail e senha. Você pode exportar um backup ou excluir a conta quando quiser."}}, {"@type": "Question", "name": "Quem eu convido vê tudo?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. As pessoas da família usam os mesmos dados e podem ver e editar tudo. Convide apenas quem deve ter esse acesso."}}, {"@type": "Question", "name": "E se eu não gostar?", "acceptedAnswer": {"@type": "Answer", "text": "Você pode desistir em até 7 dias após a compra e pedir o dinheiro de volta. Fale com a gente pelo WhatsApp ou e-mail e informe o e-mail usado no pagamento."}}]}]</script>
+<script>document.documentElement.className="js";</script>
 <style>
 @font-face{font-family:Gabarito;src:url(landing/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
 /* Cores: menta da marca, verde-mata, branco, névoa e amarelo de aviso.
    Forma da marca: dois cantos opostos bem curvos, como as fitas do F do logotipo. */
-:root{--menta:#08d9a6;--mata:#06302a;--nevoa:#eaf7f2;--sol:#ffd84d;--texto:#33524c;--linha:#cfe3dc;--fita:44px 10px;color-scheme:light}
+:root{--menta:#08d9a6;--mata:#06302a;--mata2:#0d443b;--nevoa:#eaf7f2;--sol:#ffd84d;--texto:#33524c;--claro:#cfe9e1;--linha:#cfe3dc;--sai:cubic-bezier(.165,.84,.44,1);color-scheme:light}
 *{box-sizing:border-box;margin:0;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
-body{font:400 18px/1.55 Gabarito,"Trebuchet MS",system-ui,sans-serif;color:var(--texto);background:#fff}
-a{color:inherit}img{display:block;max-width:100%;height:auto}
+body{font:400 18px/1.55 Gabarito,"Trebuchet MS",system-ui,sans-serif;color:var(--texto);background:#fff;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}img{display:block;max-width:100%;height:auto}p{text-wrap:pretty}
 .w{max-width:1200px;margin:0 auto;padding:0 24px}
 h1,h2,h3{color:var(--mata);font-weight:700;text-wrap:balance}
-h1{font-size:clamp(42px,5.6vw,72px);line-height:1;letter-spacing:-.025em}
-h2{font-size:clamp(32px,4vw,48px);line-height:1.06;letter-spacing:-.02em;max-width:20ch}
-h3{font-size:24px;line-height:1.2;letter-spacing:-.01em}
-.intro{max-width:56ch;margin-top:16px}
+h1{font-size:clamp(40px,5.2vw,68px);line-height:1.02;letter-spacing:-.025em}
+h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06;letter-spacing:-.02em;max-width:22ch}
+h3{font-size:clamp(26px,2.8vw,36px);line-height:1.12;letter-spacing:-.015em}
+section{padding:120px 0}
+.sub{font-size:20px;max-width:54ch;margin-top:18px}
 :focus-visible{outline:3px solid var(--mata);outline-offset:3px;border-radius:6px}
+.topo :focus-visible,.abre>.w>div:first-child :focus-visible,footer :focus-visible{outline-color:var(--sol)}
 .pular{position:absolute;left:-999px}.pular:focus{left:16px;top:16px;z-index:9;background:#fff;padding:12px 16px}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.28em;min-height:56px;padding:12px 30px;border:0;border-radius:24px 6px;background:var(--mata);color:#fff;font:600 19px/1.2 Gabarito,"Trebuchet MS",sans-serif;text-decoration:none;cursor:pointer;text-align:center}
-.btn:hover{background:#0b4a40}.btn.p{min-height:44px;padding:8px 18px;font-size:17px;border-radius:18px 5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.28em;min-height:60px;padding:12px 32px;border:0;border-radius:24px 6px;background:var(--mata);color:#fff;font:600 20px/1.2 Gabarito,"Trebuchet MS",sans-serif;text-decoration:none;cursor:pointer;text-align:center;transition:background-color .15s ease,transform .15s ease}
+.btn:active{transform:scale(.97)}.btn.m{background:var(--menta);color:var(--mata)}
+.btn.p{min-height:44px;padding:8px 20px;font-size:17px;border-radius:18px 5px}
+@media(hover:hover){.btn:hover{background:#0b4a40}.btn.m:hover{background:#5cebc6}}
 
-.topo{position:sticky;top:0;z-index:5;background:var(--menta);color:var(--mata)}
+.topo{position:sticky;top:0;z-index:5;background:var(--mata);color:#fff}
 .topo .w{display:flex;align-items:center;gap:28px;height:72px}
-.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;text-decoration:none;color:var(--mata);margin-right:auto;white-space:nowrap}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;text-decoration:none;color:#fff;margin-right:auto;white-space:nowrap}
 .marca img{width:36px;height:36px;border-radius:9px}
-.topo nav{display:flex;gap:26px}.topo nav a,.entrar{color:var(--mata);text-decoration:none;font-weight:500;font-size:17px;padding:10px 0;white-space:nowrap}
+.topo nav{display:flex;gap:26px}.topo nav a,.entrar{text-decoration:none;font-weight:500;font-size:17px;padding:10px 0;white-space:nowrap}
 .topo nav a:hover,.entrar:hover{text-decoration:underline;text-underline-offset:5px}
 
-.abre{background:var(--menta);color:var(--mata);padding:40px 0 150px}
-.abre .w{display:grid;grid-template-columns:1.08fr 1fr;gap:64px;align-items:center}
-.abre p{font-size:21px;line-height:1.45;max-width:36ch;margin:22px 0 30px}
-.abre small{display:block;font-size:17px;margin-top:16px}
+.abre{background:var(--mata);color:var(--claro);padding:48px 0 230px}
+.abre .w{display:grid;grid-template-columns:1.12fr 1fr;gap:64px;align-items:center}
+.abre h1{color:#fff}.abre .chamada{font-size:21px;line-height:1.45;max-width:40ch;margin:22px 0 30px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.acoes a:not(.btn){color:#fff;font-weight:500;padding:10px 0;text-underline-offset:5px}
+.fatos{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:30px;font-size:17px}
+.fatos li{display:flex;gap:9px;align-items:center}.fatos svg{width:20px;height:20px;flex:none;stroke:var(--menta);stroke-width:3;fill:none}
 
-.mes{background:#fff;border-radius:72px 14px;padding:34px 34px 20px;color:var(--texto)}
-.mes .rot{font-size:18px}.falta{font-weight:700;font-size:clamp(40px,4.6vw,58px);line-height:1.1;letter-spacing:-.025em;color:var(--mata);font-variant-numeric:tabular-nums}
-.barra{height:12px;border-radius:12px 3px;background:var(--nevoa);overflow:hidden;margin:12px 0 10px}.barra i{display:block;height:100%;background:var(--menta);transition:width .35s ease-out}
-.mes ul{list-style:none;padding:0}.mes li{display:grid;grid-template-columns:1fr auto 96px;gap:4px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--linha)}
+.mes{background:#fff;border-radius:72px 14px;padding:32px 34px 18px;color:var(--texto)}
+.falta{font-weight:700;font-size:clamp(40px,4.4vw,56px);line-height:1.1;letter-spacing:-.025em;color:var(--mata);font-variant-numeric:tabular-nums}
+.barra{height:12px;border-radius:12px 3px;background:var(--nevoa);overflow:hidden;margin:12px 0 10px}.barra i{display:block;height:100%;background:var(--menta);transform-origin:left;transition:transform .5s var(--sai)}
+.mes ul{list-style:none;padding:0}.mes li{display:grid;grid-template-columns:1fr auto 96px;gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--linha)}
 .mes li b{display:block;color:var(--mata);font-weight:600;line-height:1.25}.mes li span{font-size:15px;line-height:1.3}
 .mes li em{font-style:normal;font-weight:600;color:var(--mata);font-variant-numeric:tabular-nums;white-space:nowrap}
-.mes button{min-height:44px;border:2px solid var(--mata);border-radius:16px 5px;background:#fff;color:var(--mata);font:600 16px/1 Gabarito,"Trebuchet MS",sans-serif;cursor:pointer}
-.mes button:hover{background:var(--nevoa)}.mes li.ok button{background:var(--menta);border-color:var(--menta)}
-.mes li.ok b,.mes li.ok em{text-decoration:line-through;text-decoration-thickness:2px;opacity:.7}
+.mes button{min-height:44px;border:2px solid var(--mata);border-radius:16px 5px;background:#fff;color:var(--mata);font:600 16px/1 Gabarito,"Trebuchet MS",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .15s ease}
+.mes button:active{transform:scale(.96)}.mes li.ok button{background:var(--menta);border-color:var(--menta)}
+@media(hover:hover){.mes button:hover{background:var(--nevoa)}}
+.mes li.ok b,.mes li.ok em{text-decoration:line-through;text-decoration-thickness:2px;color:var(--texto)}
 .mes li.hoje span{color:var(--mata);background:var(--sol);padding:1px 8px;border-radius:8px 3px}.mes li.ok.hoje span{background:none;padding:0;color:inherit}
-.abre .nota{font-size:15px;margin:0;padding:12px 0;border-top:1px solid var(--linha);max-width:none}
+.nota{font-size:15px;padding:12px 0;border-top:1px solid var(--linha)}
 
-.tela{margin-top:-96px}
-.tela .par{position:relative;padding-right:9%}
-.tela .pc{width:100%;border-radius:14px;border:1px solid var(--linha);box-shadow:0 30px 60px -30px rgba(6,48,42,.45)}
-.tela .cel{position:absolute;right:0;bottom:-56px;width:22%;border-radius:26px;border:7px solid var(--mata);background:var(--mata)}
-.tela .txt{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px;align-items:start;margin-top:104px}
+.tela{padding:0}.tela .par{position:relative;margin-top:-170px;padding-right:8%}
+.tela .pc{width:100%;border-radius:14px;box-shadow:0 0 0 1px rgba(6,48,42,.12),0 40px 70px -34px rgba(6,48,42,.5)}
+.cel{border-radius:34px;border:8px solid #041f1b;background:#041f1b;overflow:hidden;box-shadow:0 34px 60px -30px rgba(6,48,42,.6)}
+.tela .cel{position:absolute;right:0;bottom:-48px;width:21%;border-radius:26px;border-width:6px}
+.tela .txt{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px;align-items:start;margin-top:108px}
 
-section{padding:112px 0}.tela{padding:0}
-.cal .w{display:grid;grid-template-columns:5fr 8fr;gap:64px;align-items:center}
-.cal h2+p{margin-top:18px}.cal p+p{margin-top:14px}
-.cal img{border-radius:14px;border:1px solid var(--linha)}
+.sit dl{margin-top:52px}
+.sit dl div{display:grid;grid-template-columns:1fr 1fr;gap:10px 64px;padding:30px 0;border-top:1px solid var(--linha);align-items:baseline}
+.sit dt{font-weight:600;font-size:clamp(22px,2.3vw,28px);line-height:1.2;color:var(--mata);letter-spacing:-.01em}.sit dd{margin:0;font-size:19px}
 
-.dupla{background:var(--nevoa)}
-.dupla .w{display:grid;grid-template-columns:1fr 1fr;gap:80px}
-.dupla article{display:flex;flex-direction:column}.dupla h2{font-size:clamp(29px,3vw,38px)}
-.dupla p{margin:16px 0 28px;max-width:46ch}
-.dupla img{width:100%;max-width:440px;border-radius:14px;background:#f3f5fa}
-.dupla .alt{margin-top:0}
+.hist{background:var(--nevoa)}
+.hist .corpo{display:grid;grid-template-columns:1fr 1fr;gap:64px}
+.hist .passo{padding:56px 0}.hist .passo p{margin-top:16px;max-width:44ch;font-size:19px}
+.hist .fixo{display:none}.hist figure .cel{width:min(290px,82%);margin-top:28px}
+.js .hist .fixo{display:block}
+.js .hist .passo{min-height:78vh;display:flex;flex-direction:column;justify-content:center;transition:opacity .35s ease}
+.js .hist .passo figure{display:none}.js .hist .passo:not(.on){opacity:.42}
+.hist .cola{position:sticky;top:96px;height:calc(100vh - 120px);max-height:760px;display:grid;place-items:center}
+.hist .cola .cel{position:relative;height:100%;aspect-ratio:796/1704;max-width:100%}
+.hist .cola img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .4s ease}.hist .cola img.on{opacity:1}
 
-.fam{background:var(--mata);color:#cfe9e1}.fam h2{color:#fff}
+.conta .w{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.sim{background:var(--nevoa);border-radius:72px 14px;padding:44px}
+.sim label{display:block;font-weight:500;color:var(--mata);font-size:19px}
+.sim output{display:block;font-weight:700;font-size:44px;line-height:1.15;color:var(--mata);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.sim output small{font-size:20px;font-weight:500;letter-spacing:0}
+.sim input{width:100%;height:44px;accent-color:var(--mata);cursor:pointer;margin:4px 0 14px}
+.col{display:grid;gap:18px}.col p{display:flex;justify-content:space-between;gap:12px;color:var(--mata);font-weight:500}.col b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.col i{display:block;height:30px;border-radius:16px 4px;background:#8fb8ac;transform-origin:left;transition:transform .35s var(--sai);margin-top:6px}.col .nos i{background:var(--menta)}
+.sim .res{margin-top:24px;font-size:19px;color:var(--mata);font-weight:500;min-height:3.1em}
+
+.fam{background:var(--mata);color:var(--claro)}.fam h2{color:#fff}
 .fam .w{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
 .fam p{margin-top:18px;max-width:46ch}
 .gente{display:grid;grid-template-columns:1fr 1fr;gap:12px;list-style:none;padding:0}
-.gente li{min-height:132px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px 22px;border-radius:var(--fita);background:#0d443b;color:#fff;font-weight:600;font-size:21px;line-height:1.2}
-.gente li span{font-weight:400;font-size:16px;color:#cfe9e1;margin-top:4px}
+.gente li{min-height:140px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px 22px;border-radius:44px 10px;background:var(--mata2);color:#fff;font-weight:600;font-size:21px;line-height:1.2}
+.gente li span{font-weight:400;font-size:16px;color:var(--claro);margin-top:4px}
 .gente li:first-child{background:var(--sol);color:var(--mata)}.gente li:first-child span{color:var(--mata)}
 
-.mais dl{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 48px;margin-top:48px}
-.mais dt{font-weight:700;font-size:21px;color:var(--mata);line-height:1.25}.mais dd{margin:6px 0 0}
+.mais ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:44px 48px;margin-top:56px}
+.mais svg{width:52px;height:52px;padding:13px;border-radius:18px 5px;background:var(--nevoa);color:var(--mata);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mais b{display:block;font-size:21px;color:var(--mata);line-height:1.25;margin:16px 0 6px}
 
 .preco{background:var(--menta);color:var(--mata)}
 .preco .w{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start}
 .valor{font-weight:800;font-size:clamp(72px,10vw,136px);line-height:.95;letter-spacing:-.045em;margin:20px 0 14px;white-space:nowrap}
 .preco .sob{font-size:21px;line-height:1.45;max-width:34ch;margin-bottom:28px}
-.preco .btn+p{margin-top:16px;font-size:17px;max-width:42ch}
-.passos{background:#fff;color:var(--texto);border-radius:72px 14px;padding:44px 44px 40px}
+.preco .btn+p{margin-top:18px;max-width:42ch}
+.passos{background:#fff;color:var(--texto);border-radius:72px 14px;padding:44px 44px 40px}.passos h3{font-size:26px}
 .passos ol{list-style:none;padding:0;counter-reset:p;margin-top:24px}
 .passos li{counter-increment:p;display:grid;grid-template-columns:44px 1fr;gap:4px 16px}.passos li+li{margin-top:24px}
 .passos li:before{content:counter(p);grid-row:span 2;width:44px;height:44px;border-radius:16px 5px;background:var(--mata);color:#fff;font-weight:700;font-size:20px;display:grid;place-items:center}
@@ -106,64 +130,84 @@ section{padding:112px 0}.tela{padding:0}
 details{border-top:1px solid var(--linha)}details:last-of-type{border-bottom:1px solid var(--linha)}
 summary{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:20px 0;cursor:pointer;color:var(--mata);font-weight:600;font-size:20px;line-height:1.3;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary:after{content:"";flex:none;width:11px;height:11px;border:solid var(--mata);border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 6px 6px 0}details[open] summary:after{transform:rotate(225deg);margin:6px 6px 0 0}
+summary:after{content:"";flex:none;width:11px;height:11px;border:solid var(--mata);border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 6px 6px 0;transition:transform .2s var(--sai)}details[open] summary:after{transform:translateY(5px) rotate(225deg)}
 details p{padding:0 40px 22px 0;max-width:64ch}
 
 .chave{background:var(--nevoa);padding:72px 0}
 .chave .w{display:grid;grid-template-columns:4fr 7fr;gap:28px 64px;align-items:end}.chave h2{font-size:32px}.chave p{margin-top:10px}
 form{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end}
-label{display:block;color:var(--mata);font-weight:500;font-size:16px}
-input{display:block;width:100%;height:56px;margin-top:6px;padding:0 16px;border:2px solid #7fa197;border-radius:8px;background:#fff;color:var(--mata);font:400 18px Gabarito,"Trebuchet MS",sans-serif}
+form label{display:block;color:var(--mata);font-weight:500;font-size:16px}form .btn{min-height:56px}
+form input{display:block;width:100%;height:56px;margin-top:6px;padding:0 16px;border:2px solid #7fa197;border-radius:8px;background:#fff;color:var(--mata);font:400 18px Gabarito,"Trebuchet MS",sans-serif}
 
-footer{background:var(--mata);color:#cfe9e1;padding:48px 0;font-size:17px}
-footer .w{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}footer .marca{color:#fff}footer p{flex-basis:100%;font-size:15px}
-footer a:hover{color:#fff}footer :focus-visible,.fam :focus-visible{outline-color:var(--sol)}
+footer{background:var(--mata);color:var(--claro);padding:48px 0;font-size:17px}
+footer .w{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}footer p{flex-basis:100%;font-size:15px}
+.fixa{display:none}
+
+/* ----- efeitos ao rolar (só com JavaScript; sem ele, tudo já aparece) ----- */
+.js .r{opacity:0;transform:translateY(32px);transition:opacity .7s var(--sai),transform .7s var(--sai);transition-delay:calc(var(--i,0)*90ms)}
+.js .r.esq{transform:translateX(-40px)}.js .r.dir{transform:translateX(40px)}.js .r.cresce{transform:scale(.88)}
+.js .r.v{opacity:1;transform:none}
+@keyframes sobe{from{transform:translateY(48px)}}@keyframes enche{from{transform:scaleX(0)}}
+.js .mes{animation:sobe .9s var(--sai)}.js .barra i{animation:enche 1.1s .25s var(--sai) backwards}
+@supports(animation-timeline:view()){
+  @keyframes chega{from{transform:perspective(1400px) rotateX(16deg) scale(.9)}to{transform:none}}
+  @keyframes entra{from{transform:translateY(130px)}to{transform:none}}
+  .js .tela .pc{transform-origin:50% 100%;animation:chega linear both;animation-timeline:view();animation-range:entry 0% cover 42%}
+  .js .tela .cel{animation:entra linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
+}
 
 @media(max-width:980px){
   .topo nav{display:none}
-  .abre .w,.cal .w,.fam .w,.preco .w,.duv .w,.chave .w{grid-template-columns:1fr;gap:44px}
-  .duv .w,.chave .w{gap:28px}
-  .dupla .w{gap:40px}.mais dl{grid-template-columns:1fr 1fr}
-  section{padding:80px 0}.tela{padding:0}.chave{padding:56px 0}
-  .cal h2,.fam h2{max-width:24ch}
+  .abre .w,.conta .w,.fam .w,.preco .w,.duv .w,.chave .w{grid-template-columns:1fr;gap:44px}
+  .duv .w,.chave .w{gap:28px}.mais ul{grid-template-columns:1fr 1fr}
+  section{padding:84px 0}.tela{padding:0}.chave{padding:56px 0}.hist .corpo{gap:32px}
 }
-@media(max-width:640px){
-  body{font-size:17px}.w{padding:0 18px}
+@media(max-width:700px){
+  body{font-size:17px}.w{padding:0 18px}.sub{font-size:18px}
   .topo .w{height:64px;gap:14px}.marca{font-size:19px;gap:8px}.marca img{width:32px;height:32px}.entrar{font-size:16px}
-  .abre{padding:28px 0 120px}.abre .w{gap:36px}.abre p{font-size:19px;margin:16px 0 24px}.abre .btn{width:100%}
-  .mes{padding:28px 20px 14px;border-radius:52px 12px}.mes li{grid-template-columns:1fr auto 84px;gap:4px 10px}
-  .tela .par{padding:0}.tela .pc{display:none}.tela .cel{position:static;width:min(300px,84%);margin:0 auto}
-  .tela .txt{grid-template-columns:1fr;margin-top:40px}
-  .dupla .w{grid-template-columns:1fr;gap:64px}.mais dl{grid-template-columns:1fr;gap:26px;margin-top:32px}
+  .abre{padding:24px 0 130px}.abre .w{gap:36px}.abre .chamada{font-size:19px;margin:16px 0 24px}.abre .btn{width:100%}.acoes{justify-content:center}
+  .fatos{flex-direction:column;margin-top:20px}
+  .mes{padding:28px 20px 12px;border-radius:52px 12px}.mes li{grid-template-columns:1fr auto 84px;gap:4px 10px}
+  .tela .par{padding:0;margin-top:-90px}.tela .pc{display:none}.tela .cel{position:static;width:min(290px,82%);margin:0 auto;border-width:8px;border-radius:34px}
+  .tela .txt{grid-template-columns:1fr;margin-top:44px}
+  .sit dl{margin-top:32px}.sit dl div{grid-template-columns:1fr;padding:22px 0}.sit dd{font-size:18px}
+  .hist .corpo{display:block}.js .hist .fixo{display:none}.js .hist .passo{min-height:0;display:block;padding:44px 0 0}.js .hist .passo:not(.on){opacity:1}
+  .js .hist .passo figure{display:block}.hist .passo p{font-size:18px}.hist figure .cel{margin-inline:auto}
+  .sim{padding:34px 22px 28px;border-radius:52px 12px}
+  .mais ul{grid-template-columns:1fr;gap:26px;margin-top:36px}.mais li{display:grid;grid-template-columns:52px 1fr;gap:0 16px}.mais svg{grid-row:span 2}.mais b{margin:0 0 4px}
   .gente li{min-height:112px;padding:16px 18px;font-size:19px;border-radius:32px 8px}
   .valor{font-size:clamp(64px,21vw,96px)}.preco .btn{width:100%}
   .passos{padding:36px 22px 30px;border-radius:52px 12px}
   form{grid-template-columns:1fr}details p{padding-right:0}
+  .js .r.esq,.js .r.dir{transform:translateY(32px)}.js .r.v{transform:none}
+  .fixa{display:block;position:fixed;z-index:6;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;box-shadow:0 -10px 30px -12px rgba(6,48,42,.35);transform:translateY(110%);visibility:hidden;transition:transform .3s var(--sai),visibility 0s .3s}
+  .fixa.on{transform:none;visibility:visible;transition:transform .3s var(--sai),visibility 0s}.fixa .btn{width:100%;min-height:54px}body:has(.fixa.on) .topo .btn{display:none}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js *,.js *:before,.js *:after{animation:none!important;transition:none!important}.js .r,.js .r.esq,.js .r.dir,.js .r.cresce{opacity:1;transform:none}}
+@media print{.js .r{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo"><div class="w">
   <a class="marca" href="#conteudo"><img src="icon-192.png" alt="" width="36" height="36">Fine Gestor</a>
-  <nav aria-label="Seções"><a href="#recursos">Recursos</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a></nav>
+  <nav aria-label="Seções"><a href="#como">Como funciona</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a></nav>
   <a class="entrar" data-app href="index.html">Entrar</a>
-  <a class="btn p" data-comprar href="checkout.html">Comprar</a>
+  <a class="btn m p" data-comprar href="checkout.html">Comprar</a>
 </div></header>
 
 <main id="conteudo">
 <div class="abre"><div class="w">
   <div>
-    <h1>Saiba quanto ainda falta pagar este mês</h1>
-    <p>O Fine Gestor junta contas, cartões e dívidas em um só lugar e mostra o que já foi pago, o que vence e quanto sobra.</p>
-    <a class="btn" data-comprar href="checkout.html">Comprar por <span data-preco>R$ 59,90</span></a>
-    <small>Pagamento único, sem mensalidade.</small>
+    <h1>Veja todas as contas do mês antes que elas vençam</h1>
+    <p class="chamada">O Fine Gestor é um controle financeiro para o celular e o computador. Ele reúne contas, cartões e dívidas e mostra quanto falta pagar e quanto deve sobrar.</p>
+    <div class="acoes"><a class="btn m" id="cta" data-comprar href="checkout.html">Comprar por <span data-preco>R$ 59,90</span></a><a href="#como">Ver como funciona</a></div>
+    <ul class="fatos"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Pagamento único, sem mensalidade</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Vale para até 4 pessoas</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>7 dias para desistir da compra</li></ul>
   </div>
   <div class="mes" role="group" aria-label="Exemplo: contas do mês">
-    <div class="rot" id="rot">Ainda falta pagar</div>
+    <div id="rot">Ainda falta pagar</div>
     <div class="falta" id="falta" aria-live="polite">R$ 1.165,20</div>
-    <div class="barra" aria-hidden="true"><i id="barra" style="width:59%"></i></div>
+    <div class="barra" aria-hidden="true"><i id="barra" style="transform:scaleX(.587)"></i></div>
     <ul id="contas"></ul>
     <p class="nota">Exemplo. Toque em “Pagar” e veja o total mudar.</p>
   </div>
@@ -172,88 +216,108 @@ footer a:hover{color:#fff}footer :focus-visible,.fam :focus-visible{outline-colo
 <section class="tela"><div class="w">
   <div class="par">
     <img class="pc" src="landing/painel.webp" width="2000" height="1290" alt="Painel do Fine Gestor no computador: entradas, saídas, saldo previsto e gráfico dos últimos seis meses">
-    <img class="cel" src="landing/painel-celular.webp" width="780" height="1500" alt="O mesmo painel no celular">
+    <img class="cel" src="landing/painel-celular.webp" width="780" height="1688" alt="O mesmo painel no celular">
   </div>
   <div class="txt">
-    <h2>O mês inteiro em uma tela</h2>
-    <p>Quanto entrou, quanto saiu, o que ainda vence e quanto deve sobrar. O que você lança no celular aparece no computador, e o programa continua funcionando sem internet. As telas desta página usam dados de exemplo.</p>
+    <h2 class="r">O mês inteiro em uma tela</h2>
+    <p class="r" style="--i:1">Quanto entrou, quanto saiu, o que ainda vence e quanto deve sobrar. O que você lança no celular aparece no computador. As telas desta página usam dados de exemplo.</p>
   </div>
 </div></section>
 
-<section class="cal" id="recursos"><div class="w">
+<section class="sit"><div class="w">
+  <h2 class="r">Alguma destas frases já foi dita na sua casa?</h2>
+  <dl>
+    <div class="r"><dt>“O boleto venceu e ninguém viu.”</dt><dd>O calendário mostra cada vencimento, e o aviso pode chegar todo dia no seu Telegram.</dd></div>
+    <div class="r"><dt>“A fatura veio maior do que eu esperava.”</dt><dd>As parcelas que ainda vão chegar já aparecem na fatura de cada mês.</dd></div>
+    <div class="r"><dt>“Só eu sei quanto a casa tem para pagar.”</dt><dd>Até 4 pessoas acompanham e atualizam as mesmas contas.</dd></div>
+    <div class="r"><dt>“Pago todo mês e a dívida não acaba.”</dt><dd>O plano de quitação mostra o mês em que cada dívida termina.</dd></div>
+  </dl>
+</div></section>
+
+<section class="hist" id="como"><div class="w">
+  <h2 class="r">Quatro respostas que você passa a ter na mão</h2>
+  <div class="corpo">
+    <div>
+      <div class="passo"><h3>Veja o que vence antes de vencer</h3><p>No calendário, a cor mostra a situação de cada conta: paga, vence em breve, vence hoje ou atrasada. Se quiser, conecte o Telegram e receba um resumo todo dia, no horário que escolher.</p><figure class="r"><img class=cel loading=lazy src="landing/tela-calendario.webp" width="780" height="1688" alt="Calendário do mês com as contas marcadas por cor em cada dia"></figure></div>
+      <div class="passo"><h3>Saiba o valor da próxima fatura</h3><p>Lance a compra parcelada uma vez. Cada parcela entra na fatura do mês certo, e você vê quanto do limite ainda está livre.</p><figure class="r"><img class=cel loading=lazy src="landing/tela-cartoes.webp" width="780" height="1688" alt="Faturas de dois cartões com as parcelas do mês e o limite usado"></figure></div>
+      <div class="passo"><h3>Tenha um plano para sair das dívidas</h3><p>Informe quanto deve, os juros e quanto pode pagar a mais. O programa mostra em quantos meses você termina e quanto economiza de juros em cada caminho.</p><figure class="r"><img class=cel loading=lazy src="landing/tela-dividas.webp" width="780" height="1688" alt="Comparação entre pagar como está, bola de neve e avalanche, com meses e juros"></figure></div>
+      <div class="passo"><h3>Descubra para onde foi o dinheiro</h3><p>Veja os gastos por categoria, compare com o mês anterior e salve o relatório em PDF.</p><figure class="r"><img class=cel loading=lazy src="landing/tela-relatorio.webp" width="780" height="1688" alt="Relatório do mês com entradas, saídas e despesas por categoria"></figure></div>
+    </div>
+    <div class="fixo"><div class="cola"><div class="cel"><img loading=lazy class=on src="landing/tela-calendario.webp" width="780" height="1688" alt="Calendário do mês com as contas marcadas por cor em cada dia"><img loading=lazy src="landing/tela-cartoes.webp" width="780" height="1688" alt="Faturas de dois cartões com as parcelas do mês e o limite usado"><img loading=lazy src="landing/tela-dividas.webp" width="780" height="1688" alt="Comparação entre pagar como está, bola de neve e avalanche, com meses e juros"><img loading=lazy src="landing/tela-relatorio.webp" width="780" height="1688" alt="Relatório do mês com entradas, saídas e despesas por categoria"></div></div></div>
+  </div>
+</div></section>
+
+<section class="conta"><div class="w">
   <div>
-    <h2>O vencimento avisa antes de virar multa</h2>
-    <p>No calendário, cada conta tem a cor da sua situação: paga, vence em breve, vence hoje ou atrasada.</p>
-    <p>Se quiser, conecte o Telegram e receba todo dia, no horário que escolher, um resumo do que vence e do que está atrasado. Chega mesmo sem abrir o programa.</p>
+    <h2 class="r">Mensalidade pesa. Aqui você paga uma vez</h2>
+    <p class="sub r" style="--i:1">Coloque quanto custa por mês o aplicativo que você usa ou está pensando em assinar e compare com o Fine Gestor.</p>
   </div>
-  <picture><source media="(max-width:640px)" srcset="landing/calendario-celular.webp" width="764" height="1010"><img loading="lazy" src="landing/calendario.webp" width="1700" height="1188" alt="Calendário de dezembro com as contas marcadas por cor em cada dia"></picture>
-</div></section>
-
-<section class="dupla"><div class="w">
-  <article>
-    <h2>A compra parcelada cai na fatura certa</h2>
-    <p>Lance a compra uma vez. O Fine Gestor distribui as parcelas pelos meses, respeita o dia do fechamento e mostra quanto do limite ainda está livre.</p>
-    <img loading="lazy" src="landing/cartao.webp" width="764" height="1278" alt="Faturas de dois cartões com as parcelas do mês e o limite usado">
-  </article>
-  <article>
-    <h2>Um plano para sair das dívidas</h2>
-    <p>Informe quanto deve, os juros e quanto pode pagar a mais. O programa compara os caminhos e mostra em quantos meses cada um termina e quanto você economiza de juros.</p>
-    <img loading="lazy" src="landing/dividas.webp" width="764" height="1385" alt="Comparação entre pagar como está hoje, bola de neve e avalanche, com meses e juros de cada opção">
-  </article>
+  <div class="sim r" style="--i:1">
+    <label for="mensal">Mensalidade do outro aplicativo</label>
+    <output id="mv" for="mensal">R$ 20<small> por mês</small></output>
+    <input id="mensal" type="range" min="5" max="70" step="1" value="20">
+    <div class="col">
+      <div><p>Mensalidade por 12 meses<b id="ano">R$ 240,00</b></p><i id="b1"></i></div>
+      <div class="nos"><p>Fine Gestor, pagamento único<b data-preco>R$ 59,90</b></p><i id="b2" style="transform:scaleX(.25)"></i></div>
+    </div>
+    <p class="res" id="res" aria-live="polite">Em um ano, você gasta R$ 180,10 a menos.</p>
+  </div>
 </div></section>
 
 <section class="fam"><div class="w">
   <div>
-    <h2>Uma compra serve para a família</h2>
-    <p>A mesma licença vale para até 4 pessoas, sem custo extra. Você envia um código de convite e cada um entra com o próprio e-mail e senha.</p>
-    <p>Todos veem e editam os mesmos dados. Só o dono da licença convida e remove pessoas.</p>
+    <h2 class="r">Uma compra serve para a família</h2>
+    <p class="r" style="--i:1">A mesma licença vale para até 4 pessoas, sem custo extra. Você envia um código de convite e cada um entra com o próprio e-mail e senha.</p>
+    <p class="r" style="--i:2">Todos veem e editam os mesmos dados. Só o dono da licença convida e remove pessoas.</p>
   </div>
-  <ul class="gente"><li>Você<span>dono da licença</span></li><li>Convidado<span>entra com o código</span></li><li>Convidado<span>entra com o código</span></li><li>Convidado<span>entra com o código</span></li></ul>
+  <ul class="gente"><li class="r cresce">Você<span>dono da licença</span></li><li class="r cresce" style="--i:1">Convidado<span>entra com o código</span></li><li class="r cresce" style="--i:2">Convidado<span>entra com o código</span></li><li class="r cresce" style="--i:3">Convidado<span>entra com o código</span></li></ul>
 </div></section>
 
 <section class="mais"><div class="w">
-  <h2>O que mais vem no programa</h2>
-  <dl>
-    <div><dt>Gasto rápido</dt><dd>Um botão sempre à mão para lançar o gasto do dia, com a categoria e a forma de pagamento.</dd></div>
-    <div><dt>Contas bancárias</dt><dd>Saldo de cada conta, entradas, saídas e transferências entre elas.</dd></div>
-    <div><dt>Extrato do banco</dt><dd>Importe o arquivo CSV ou OFX e confira o que já foi pago.</dd></div>
-    <div><dt>Relatórios</dt><dd>Gastos por categoria e comparação com o mês anterior, com opção de salvar em PDF.</dd></div>
-    <div><dt>Poupança com meta</dt><dd>Defina valor e prazo e veja quanto guardar por mês.</dd></div>
-    <div><dt>MEI e autônomo</dt><dd>Separe o pessoal do negócio e gere um relatório para o contador.</dd></div>
-    <div><dt>Calculadora</dt><dd>Contas comuns, juros, parcelamento e porcentagem sem sair do programa.</dd></div>
-    <div><dt>Backup</dt><dd>Exporte uma cópia dos seus dados quando quiser.</dd></div>
-    <div><dt>Suporte</dt><dd>Central de ajuda dentro do programa e atendimento por WhatsApp ou e-mail.</dd></div>
-  </dl>
+  <h2 class="r">Também vem no programa, sem pagar a mais</h2>
+  <ul>
+    <li class="r" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b>Gasto rápido</b><span>Um botão sempre à mão para lançar o gasto do dia, com categoria e forma de pagamento.</span></li>
+    <li class="r" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg><b>Contas bancárias</b><span>Saldo de cada conta, entradas, saídas e transferências entre elas.</span></li>
+    <li class="r" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><b>Extrato do banco</b><span>Importe o arquivo CSV ou OFX e confira o que já foi pago.</span></li>
+    <li class="r" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><b>Poupança com meta</b><span>Defina valor e prazo e veja quanto guardar por mês.</span></li>
+    <li class="r" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg><b>MEI e autônomo</b><span>Separe o pessoal do negócio e gere um relatório para o contador.</span></li>
+    <li class="r" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><b>Calculadora</b><span>Contas comuns, juros, parcelamento e porcentagem no próprio programa.</span></li>
+    <li class="r" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><b>Backup</b><span>Exporte uma cópia dos seus dados quando quiser.</span></li>
+    <li class="r" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor"/></svg><b>Fundo branco ou escuro</b><span>Troque com um toque e use do jeito que preferir.</span></li>
+    <li class="r" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><b>Suporte</b><span>Central de ajuda no programa e atendimento por WhatsApp ou e-mail.</span></li>
+  </ul>
 </div></section>
 
 <section class="preco" id="preco"><div class="w">
-  <div>
-    <h2>Você paga uma vez só</h2>
+  <div class="r esq">
+    <h2>Pague uma vez e organize a casa toda</h2>
     <div class="valor" data-preco>R$ 59,90</div>
     <p class="sob">Todos os recursos, para até 4 pessoas, no celular e no computador. Sem mensalidade.</p>
     <a class="btn" data-comprar href="checkout.html">Comprar o Fine Gestor</a>
-    <p>Pix, cartão ou boleto, pelo Mercado Pago. Você pode desistir em até 7 dias após a compra e pedir o dinheiro de volta.</p>
+    <p><b>Não gostou? Você tem 7 dias.</b> Peça o cancelamento em até 7 dias após a compra e receba o dinheiro de volta.</p>
+    <p style="margin-top:10px">Pix, cartão ou boleto, pelo Mercado Pago.</p>
   </div>
-  <div class="passos">
+  <div class="passos r dir">
     <h3>Da compra ao primeiro uso</h3>
     <ol>
       <li><b>Pague</b><span>Pix e cartão costumam ser confirmados na hora. O boleto pode levar alguns dias úteis.</span></li>
       <li><b>Receba sua chave</b><span>Com o pagamento confirmado, enviamos a chave de ativação por WhatsApp ou e-mail.</span></li>
-      <li><b>Crie sua conta e ative</b><span>Abra o Fine Gestor, cadastre e-mail e senha e digite a chave.</span></li>
+      <li><b>Crie sua conta e ative</b><span>Abra o Fine Gestor, cadastre seu e-mail, crie uma senha e digite a chave.</span></li>
       <li><b>Coloque na tela inicial</b><span>Ele abre no navegador e pode ser instalado como aplicativo, sem passar pela loja.</span></li>
     </ol>
   </div>
 </div></section>
 
 <section class="duv" id="duvidas"><div class="w">
-  <h2>Dúvidas antes de comprar</h2>
-  <div>
+  <h2 class="r">Dúvidas antes de comprar</h2>
+  <div class="r" style="--i:1">
     <details><summary>Preciso conectar minha conta do banco?</summary><p>Não. Você lança as contas e os gastos. Se quiser adiantar, importe o arquivo de extrato que o seu banco oferece, em CSV ou OFX. O Fine Gestor nunca pede a senha do banco.</p></details>
+    <details><summary>Vou pagar alguma mensalidade depois?</summary><p>Não. O pagamento é único, de R$ 59,90, e a mesma licença vale para até 4 pessoas.</p></details>
     <details><summary>Funciona no iPhone e no Android?</summary><p>Sim, e também no computador. No Android, abra no Chrome, toque no menu ⋮ e em “Instalar app”. No iPhone, abra no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”. No computador, use o ícone de instalar na barra de endereço do Chrome ou do Edge.</p></details>
     <details><summary>Funciona sem internet?</summary><p>Sim. Depois de aberto uma vez, você consulta e lança sem internet. Quando a conexão volta, os dados são enviados para a sua conta.</p></details>
     <details><summary>Onde ficam os meus dados?</summary><p>Na sua conta, em um servidor na nuvem, com uma cópia no seu aparelho para uso sem internet. O acesso é com e-mail e senha. Você pode exportar um backup ou excluir a conta quando quiser.</p></details>
     <details><summary>Quem eu convido vê tudo?</summary><p>Sim. As pessoas da família usam os mesmos dados e podem ver e editar tudo. Convide apenas quem deve ter esse acesso.</p></details>
-    <details><summary>Como peço reembolso?</summary><p>Você pode desistir em até 7 dias após a compra. Fale com a gente pelo WhatsApp ou e-mail e informe o e-mail usado no pagamento.</p></details>
+    <details><summary>E se eu não gostar?</summary><p>Você pode desistir em até 7 dias após a compra e pedir o dinheiro de volta. Fale com a gente pelo WhatsApp ou e-mail e informe o e-mail usado no pagamento.</p></details>
   </div>
 </div></section>
 
@@ -266,6 +330,7 @@ footer a:hover{color:#fff}footer :focus-visible,.fam :focus-visible{outline-colo
   </form>
 </div></section>
 </main>
+<div class="fixa" id="fixa"><a class="btn" data-comprar href="checkout.html">Comprar por <span data-preco>R$ 59,90</span></a></div>
 
 <footer><div class="w">
   <a class="marca" href="#conteudo"><img src="icon-192.png" alt="" width="36" height="36">Fine Gestor</a>
@@ -306,8 +371,33 @@ lista.addEventListener('click',function(ev){
   falta=Math.round(falta*100)/100;
   document.getElementById('rot').textContent=falta?'Ainda falta pagar':'Tudo pago este mês';
   document.getElementById('falta').textContent=brl(falta);
-  document.getElementById('barra').style.width=(100-falta/total*100)+'%';
+  document.getElementById('barra').style.transform='scaleX('+(1-falta/total)+')';
 });
+
+/* Simulador de mensalidade */
+var UNICO=parseFloat(CONFIG.preco.replace(/[^\d,]/g,'').replace(',','.')),faixa=document.getElementById('mensal');
+function simula(){
+  var m=+faixa.value,ano=m*12,maior=Math.max(ano,UNICO),dif=ano-UNICO,g=function(i){return document.getElementById(i);};
+  g('mv').firstChild.nodeValue='R$ '+m;faixa.setAttribute('aria-valuetext','R$ '+m+' por mês');
+  g('ano').textContent=brl(ano);g('b1').style.transform='scaleX('+ano/maior+')';g('b2').style.transform='scaleX('+UNICO/maior+')';
+  g('res').textContent=dif>=10?'Em um ano, você gasta '+brl(dif)+' a menos.':'Em um ano, o valor é quase o mesmo. Do segundo em diante, o Fine Gestor não cobra mais nada.';
+}
+faixa.addEventListener('input',simula);simula();
+
+/* Efeitos ao rolar */
+if('IntersectionObserver' in window){
+  var obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting||e.boundingClientRect.top<0){e.target.classList.add('v');obs.unobserve(e.target);}});},{rootMargin:'0px 0px -12% 0px'});
+  todos('.r',function(e){obs.observe(e);});
+  /* O celular fixo troca de tela conforme o texto que está no meio */
+  var ps=[].slice.call(document.querySelectorAll('.passo')),ts=document.querySelectorAll('.cola img');
+  ps[0].classList.add('on');
+  var meio=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var n=ps.indexOf(e.target);ps.forEach(function(p,i){p.classList.toggle('on',i===n);ts[i].classList.toggle('on',i===n);});});},{rootMargin:'-50% 0px -50% 0px'});
+  ps.forEach(function(p){meio.observe(p);});
+  /* Botão fixo no celular: aparece depois da abertura e some ao chegar no preço */
+  var passou=false,preco=false,fx=document.getElementById('fixa');
+  new IntersectionObserver(function(e){passou=!e[0].isIntersecting&&e[0].boundingClientRect.top<0;fx.classList.toggle('on',passou&&!preco);}).observe(document.getElementById('cta'));
+  new IntersectionObserver(function(e){preco=e[0].isIntersecting||e[0].boundingClientRect.top<0;fx.classList.toggle('on',passou&&!preco);}).observe(document.getElementById('preco'));
+}else document.documentElement.className='';
 
 document.getElementById('paid').addEventListener('submit',function(ev){
   ev.preventDefault();
