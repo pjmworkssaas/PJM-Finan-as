@@ -1090,7 +1090,7 @@ var AJUDA=[
   ['Como marco uma conta como paga?','Na conta, toque em <b>✔ Pagar dívida</b> ou <b>✔ Pagar parcela</b>, confira a data e o valor e confirme. O pagamento aparece em Contas → <b>✅ Pagas</b>.'],
   ['Paguei só uma parte. E agora?','Ao registrar o pagamento, digite o valor que você pagou. O programa mostra quanto falta e pode criar uma nova conta com o saldo restante.'],
   ['Registrei um pagamento errado. Como desfaço?','Abra Contas → <b>✅ Pagas</b>, encontre o pagamento e toque em <b>Desfazer</b>. A conta volta para a lista.'],
-  ['Como lanço um gasto rápido do dia a dia?','Use o botão <b>+ Gasto</b>, no canto da tela. Informe o que foi, o valor e com o que você pagou. Se ainda não pagou, marque <b>Não</b> em “Já foi pago?” e o gasto fica em Contas como pendente. Se ele se repete todo mês, marque <b>Não</b> em “É gasto pontual?”.']]],
+  ['Como lanço um gasto rápido do dia a dia?','Use o botão <b>+ Gasto</b>, no canto da tela. Informe o que foi, o valor e com o que você pagou. Se ainda não pagou, marque <b>Não</b> em “Já foi pago?” e o gasto fica em Contas como pendente. Se ele se repete todo mês, escolha a categoria <b>Fixa</b>.']]],
 ['cartoes','💳','Cartões e bancos','Faturas, limite, saldos e extrato.',[
   ['Como lanço uma compra parcelada no cartão?','Em <b>Cartões</b>, toque em <b>+ Compra</b> no cartão usado, informe o valor total e o número de parcelas. Cada parcela entra na fatura do mês certo.'],
   ['Por que a compra caiu na fatura do mês seguinte?','Compras feitas depois do dia do fechamento entram na próxima fatura. Se a data estiver errada, toque em <b>Editar</b> no cartão e corrija o dia do fechamento.'],
@@ -1299,14 +1299,15 @@ function quickExpense(){
   var opts=function(arr,lab){return arr.map(function(x){return '<option value="'+x.id+'">'+esc(x.nome)+'</option>';}).join('');};
   var body='<div class="err" id="ferr"></div>'+fld('O que foi?','<input id="qe_desc" placeholder="Ex.: Mercado, Lanche, Uber">')+
     '<div class="grid2">'+fld('Valor','<input id="qe_val" inputmode="decimal" placeholder="0,00">')+fld('<span id="qe_data_l">Data</span>','<input id="qe_data" type="date" value="'+todayISO()+'">')+'</div>'+
-    '<div id="qe_sit"><div class="grid2">'+segFld('qe_pago','Já foi pago?',[['sim','Sim'],['nao','Não']])+segFld('qe_pont','É gasto pontual?',[['sim','Sim'],['nao','Não']])+'</div><p class="small muted" id="qe_hint" aria-live="polite" style="margin:0 0 10px"></p></div>'+
-    fld('Categoria','<select id="qe_cat">'+Object.keys(BILL_CATS).map(function(k){return '<option value="'+k+'"'+(k==='pontual'?' selected':'')+'>'+esc(BILL_CATS[k])+'</option>';}).join('')+db.cats.map(function(n){return '<option value="x:'+esc(n)+'">'+esc(n)+'</option>';}).join('')+'<option value="__new">➕ Nova categoria…</option></select>')+
+    '<div id="qe_sit">'+segFld('qe_pago','Já foi pago?',[['sim','Sim'],['nao','Não']])+'</div>'+
+    fld('Categoria','<select id="qe_cat"><option value="pontual" selected>Pontual (uma vez só)</option><option value="fixa">Fixa (todo mês)</option>'+Object.keys(BILL_CATS).filter(function(k){return k!=='pontual'&&k!=='fixa';}).map(function(k){return '<option value="'+k+'">'+esc(BILL_CATS[k])+'</option>';}).join('')+db.cats.map(function(n){return '<option value="x:'+esc(n)+'">'+esc(n)+'</option>';}).join('')+'<option value="__new">➕ Nova categoria…</option></select>')+
     '<div id="qe_nw" style="display:none">'+fld('Nome da nova categoria','<input id="qe_newcat" placeholder="Ex.: Mercado, Lazer, Transporte">')+'</div>'+
+    '<p class="small muted" id="qe_hint" aria-live="polite" style="margin:0 0 10px"></p>'+
     (modoOn()?fld('Pertence a','<select id="qe_esc"><option value="pessoal">👤 Pessoal</option><option value="negocio"'+((db.settings.visao||'tudo')==='negocio'?' selected':'')+'>💼 Negócio</option></select>','Gastos no cartão de crédito contam como pessoais.'):'')+
-    '<div id="qe_howw">'+fld('Pago com','<select id="qe_how"><option value="">Dinheiro / sem vínculo</option>'+db.accounts.map(function(a){return '<option value="a:'+a.id+'">🏦 '+esc(a.nome)+'</option>';}).join('')+db.cards.map(function(c){return '<option value="c:'+c.id+'">💳 '+esc(c.nome)+' (crédito)</option>';}).join('')+'</select>')+'<p class="small muted" id="qe_cdh" style="display:none;margin:0">Compra no crédito entra na fatura do cartão e fica paga quando você pagar a fatura.</p></div>';
+    '<div id="qe_howw">'+fld('Pago com','<select id="qe_how"><option value="">Dinheiro / sem vínculo</option>'+db.accounts.map(function(a){return '<option value="a:'+a.id+'">🏦 '+esc(a.nome)+'</option>';}).join('')+db.cards.map(function(c){return '<option value="c:'+c.id+'">💳 '+esc(c.nome)+' (crédito)</option>';}).join('')+'</select>')+'</div>';
   modal('Lançar gasto',body,[{label:'Cancelar'},{label:'Lançar',cls:'primary',fn:function(){
     var d=$('#qe_desc').value.trim(),v=toNum($('#qe_val').value),dt=$('#qe_data').value,cat=$('#qe_cat').value;
-    var pago=segVal('qe_pago')==='sim',pont=segVal('qe_pont')==='sim',how=pago?$('#qe_how').value:'';
+    var pago=segVal('qe_pago')==='sim',pont=cat!=='fixa',how=pago?$('#qe_how').value:'';
     if(!d)return showErr('Informe o que foi.');
     if(!(v>0))return showErr('Informe um valor maior que zero.');
     if(!dt)return showErr(pago?'Informe a data.':'Informe o vencimento.');
@@ -1325,25 +1326,15 @@ function quickExpense(){
   }}],function(root){
     var catEl=$('#qe_cat',root),howEl=$('#qe_how',root),dtEl=$('#qe_data',root);
     function sync(){
-      var pago=segVal('qe_pago',root)==='sim',pont=segVal('qe_pont',root)==='sim',cartao=pago&&howEl.value.charAt(0)==='c',dt=dtEl.value;
+      var pago=segVal('qe_pago',root)==='sim',pont=catEl.value!=='fixa',cartao=pago&&howEl.value.charAt(0)==='c',dt=dtEl.value;
       $('#qe_nw',root).style.display=catEl.value==='__new'?'block':'none';
       $('#qe_howw',root).style.display=pago?'':'none';
       $('#qe_sit',root).style.display=cartao?'none':'';
-      $('#qe_cdh',root).style.display=cartao?'':'none';
       $('#qe_data_l',root).textContent=pago?'Data':'Vencimento';
-      $('#qe_hint',root).textContent=pago?(pont?'Entra direto em Contas → Pagas.':'Repete todo mês.'+(dt?' Próximo vencimento: '+fmtDate(addMonths(dt,1))+'.':'')):(pont?'Fica em Contas como pendente até você pagar.':'Fica em Contas como pendente e repete todo mês.');
+      $('#qe_hint',root).textContent=cartao?'Entra na fatura do cartão e fica pago quando você pagar a fatura.'+(pont?'':' No cartão, o gasto não se repete sozinho todo mês.'):pago?(pont?'Entra direto em Contas → Pagas.':'Repete todo mês.'+(dt?' Próximo vencimento: '+fmtDate(addMonths(dt,1))+'.':'')):(pont?'Fica em Contas como pendente até você pagar.':'Fica em Contas como pendente e repete todo mês.');
     }
-    /* a categoria acompanha a resposta: pontual = uma vez só, fixa = todo mês */
-    root.querySelectorAll('input[name="qe_pont"]').forEach(function(e){e.addEventListener('change',function(){
-      var pont=segVal('qe_pont',root)==='sim';
-      if(pont&&catEl.value==='fixa')catEl.value='pontual';else if(!pont&&catEl.value==='pontual')catEl.value='fixa';
-      sync();
-    });});
     root.querySelectorAll('input[name="qe_pago"]').forEach(function(e){e.addEventListener('change',sync);});
-    catEl.addEventListener('change',function(){
-      if(catEl.value==='pontual'||catEl.value==='fixa')$('input[name="qe_pont"][value="'+(catEl.value==='pontual'?'sim':'nao')+'"]',root).checked=true;
-      sync();
-    });
+    catEl.addEventListener('change',sync);
     howEl.addEventListener('change',sync);dtEl.addEventListener('input',sync);
     sync();
   });
