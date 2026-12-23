@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2456d6">
+<meta name="theme-color" content="#06302a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -69,30 +69,44 @@ button{font:inherit;color:inherit}
 .gcard .gerr{color:#ff8a8a;font-size:13px;min-height:16px;margin:2px 0 10px}
 .gcard .glink{background:none;border:none;color:#8fa3ff;font-size:13px;cursor:pointer;margin-top:12px;text-decoration:underline}
 .shell{display:flex;min-height:100%}
-.side{flex:none;width:216px;background:var(--card);border-right:1px solid var(--border);padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:14px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;z-index:20}
+/* menu lateral: verde da marca nos dois fundos; o formato do item ativo repete os cantos opostos do logo */
+.side{--sd:#06302a;--sd-tx:#b9d3cb;--sd-dim:#84a89e;--sd-line:rgba(255,255,255,.1);--sd-hov:rgba(255,255,255,.06);--sd-on:rgba(8,217,166,.16);--sd-mint:#08d9a6;
+  flex:none;width:232px;background:var(--sd);color:#fff;border-right:1px solid var(--sd-line);padding:calc(16px + env(safe-area-inset-top,0px)) 0 calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;position:sticky;top:0;align-self:flex-start;height:100vh;height:100dvh;z-index:20}
+:root[data-theme="dark"] .side{--sd:#05221e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .side{--sd:#05221e}}
 .content{flex:1;min-width:0}
-.brand{font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand{font-weight:700;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;padding:0 18px 14px}
+.brand .brandimg{width:30px;height:30px;border-radius:8px;margin:0;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .icon{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:16px}
-.side .icon.sidecfg{width:100%;text-align:left;padding:9px 12px;font-size:14px;font-weight:600;margin-top:auto}
-.side .icon.sidetheme{width:100%;text-align:left;padding:9px 12px;font-size:14px;font-weight:600;margin-top:auto}
-.side .icon.sidetheme+.sidecfg{margin-top:-6px}
-.tabs{display:flex;flex-direction:column;gap:3px}
-.tab{border:1px solid transparent;background:transparent;border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap;text-align:left;width:100%;display:flex;align-items:center;justify-content:flex-start}
+.tabs{display:flex;flex-direction:column;gap:1px;flex:1;min-height:0;overflow-y:auto;padding:0 10px 10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.tabgr{flex:none;color:var(--sd-dim);font-size:12px;font-weight:600;padding:13px 12px 4px}
+.tab,.side .sidebtn{border:0;background:transparent;border-radius:12px 4px;padding:0 12px;min-height:34px;flex:none;cursor:pointer;color:var(--sd-tx);font-size:14px;font-weight:500;white-space:nowrap;text-align:left;width:100%;display:flex;align-items:center;gap:11px;transition:background-color .12s,color .12s}
+.tab .ic,.side .sidebtn .ic{color:var(--sd-dim);transition:color .12s}
+.sidefoot{flex:none;display:flex;flex-direction:column;gap:1px;padding:8px 10px 0;border-top:1px solid var(--sd-line)}
+.tabhead{display:none}
+/* telas baixas: os títulos dos grupos viram uma linha fina para caber tudo */
+@media (min-width:721px) and (max-height:720px){
+  .tab,.side .sidebtn{min-height:31px}
+  .tabs{padding-bottom:4px}
+  .sidefoot{padding-top:6px}
+  .tabgr{font-size:0;padding:0;height:1px;margin:6px 12px;background:var(--sd-line)}
+  .brand{padding-bottom:10px}
+}
 .tb{display:inline-block;min-width:18px;margin-left:auto;padding:0 6px;border-radius:999px;background:var(--primary);color:var(--primary-ink);font-size:11px;line-height:18px;text-align:center}
 @media (max-width:720px){
   .shell{flex-direction:column}
-  .side{width:auto;height:auto;position:sticky;border-right:none;border-bottom:1px solid var(--border);flex-direction:row;align-items:center;flex-wrap:wrap;padding:10px 14px}
-  .side .brand{flex:none;margin-right:auto}
-  .side .icon.sidecfg,.side .icon.sidetheme+.sidecfg{width:auto;margin-top:0;order:1}
-  .side .icon.sidetheme{width:auto;margin-top:0;order:1}
-  .side .icon.sidetheme .tx{display:none}
-  .side{column-gap:8px}
-  .tabs{flex-direction:row;overflow-x:auto;width:100%;order:2;gap:6px}
-  .tab{width:auto;border-radius:999px;flex:none}
-  .tb{margin-left:6px}
+  .side{width:auto;height:auto;border-right:none;flex-direction:row;align-items:center;flex-wrap:wrap;padding:10px 14px;column-gap:8px}
+  .side .brand{flex:none;margin-right:auto;padding:0}
+  .sidefoot{order:1;flex-direction:row;gap:6px;padding:0;border:0}
+  .side .sidebtn{width:40px;min-height:40px;padding:0;justify-content:center;background:var(--sd-hov)}
+  .side .sidebtn .ic{color:var(--sd-tx);width:20px;height:20px}
+  .side .sidebtn .tx{display:none}
 }
-@media (max-width:380px){.side .icon.sidecfg .tx{display:none}}
-.tab.on{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bg)}
+.tab.on{background:var(--sd-on);color:#fff;font-weight:600}
+.tab.on .ic{color:var(--sd-mint)}
+.side .tb{background:var(--sd-mint);color:#06302a;font-weight:700}
+.side .tb.red{background:#d5343a;color:#fff}
 .tb.red{background:var(--red);color:#fff}
 .wrap{max-width:1040px;margin:0 auto;padding:16px}
 h2.sec{font-size:16px;margin:22px 0 10px}
@@ -230,22 +244,28 @@ body.gate-on .fab{display:none!important}
 /* menu em gaveta no celular (☰) */
 .menubtn,.menuback{display:none}
 @media (max-width:720px){
-  .menubtn{display:flex;order:2;width:100%;align-items:center;gap:10px;margin-top:8px;padding:11px 14px;background:var(--soft);border:1px solid var(--border);border-radius:12px;color:var(--text);font:inherit;font-weight:700;cursor:pointer;text-align:left}
-  .menubtn .bars{font-size:20px;line-height:1}
+  .menubtn{display:flex;order:2;width:100%;align-items:center;gap:10px;margin-top:10px;padding:0 14px;min-height:46px;background:var(--sd-hov);border:1px solid var(--sd-line);border-radius:14px 5px;color:#fff;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+  .menubtn .ic{width:20px;height:20px}
+  #menuLabel{display:flex;align-items:center;gap:10px}
+  #menuLabel .ic{color:var(--sd-mint)}
   .menubtn #menuBadge{margin-left:auto}
-  .side .tabs{position:fixed;top:0;bottom:0;left:0;width:min(82vw,300px);max-width:none;z-index:90;margin:0;order:0;padding:calc(18px + env(safe-area-inset-top,0px)) 12px calc(18px + env(safe-area-inset-bottom,0px));background:var(--card);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(0,0,0,.45);flex-direction:column;overflow-y:auto;overflow-x:hidden;gap:4px;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+  .side .tabs{position:fixed;top:0;bottom:0;left:0;width:min(82vw,300px);max-width:none;z-index:90;margin:0;order:0;padding:calc(18px + env(safe-area-inset-top,0px)) 12px calc(18px + env(safe-area-inset-bottom,0px));background:var(--sd);border-right:1px solid var(--sd-line);box-shadow:0 0 40px rgba(0,0,0,.45);flex-direction:column;overflow-y:auto;overflow-x:hidden;gap:2px;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
   body.menu-open .side .tabs{transform:none;visibility:visible;transition:transform .22s ease}
-  .side .tab{width:100%;flex:none;border-radius:10px;padding:13px 14px;font-size:15px}
+  .side .tab{min-height:46px;padding:0 14px;font-size:15.5px;gap:13px}
+  .side .tab .ic{width:20px;height:20px}
+  .tabgr{padding:14px 14px 4px;font-size:12.5px}
+  .tabhead{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 2px 8px 14px;font-size:17px;font-weight:700;color:#fff}
+  .tabhead button{border:0;background:transparent;color:var(--sd-tx);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px 4px}
   .menuback{display:block;position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
   body.menu-open .menuback{opacity:1;pointer-events:auto}
   body.menu-open{overflow:hidden}
   body.menu-open .side{z-index:100}
 }
 
-.scopebar{display:none}.scopebar.on{display:flex;gap:4px;background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:3px}
-.scopebar button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px 6px;border-radius:9px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-.scopebar button.on{background:var(--primary);color:#fff}
-@media(max-width:720px){.scopebar.on{order:3;width:100%;margin-top:8px}}
+.scopebar{display:none}.scopebar.on{display:flex;gap:2px;flex:none;background:rgba(0,0,0,.22);border-radius:12px 5px;padding:3px;margin:0 10px 10px}
+.scopebar button{flex:1;border:0;background:transparent;color:var(--sd-tx);padding:7px 4px;border-radius:9px 3px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.scopebar button.on{background:var(--sd-mint);color:#06302a}
+@media(max-width:720px){.scopebar.on{order:3;width:100%;margin:8px 0 0}}
 /* ---- organização geral (dez/2026): abas, títulos, botões e espaço do + Gasto ---- */
 .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .subtabs .fchip,.filters .fchip{white-space:nowrap;flex:none}
@@ -262,13 +282,15 @@ body.gate-on .fab{display:none!important}
 .list.dim .icard{opacity:.8}
 h2.sec.mhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .dayhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px 0}
-.btn:focus-visible,.fchip:focus-visible,.tab:focus-visible,.bck:focus-visible,.icon:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.btn:focus-visible,.fchip:focus-visible,.bck:focus-visible,.icon:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.side button:focus-visible{outline:2px solid #08d9a6;outline-offset:-2px}
 @media (hover:hover){
   .btn:hover{border-color:var(--primary)}
   .btn.primary:hover{filter:brightness(1.08)}
   .btn.danger:hover{background:var(--red-bg)}
   .fchip:hover{border-color:var(--primary)}
-  .tab:not(.on):hover{background:var(--soft);color:var(--text)}
+  .tab:not(.on):hover,.side .sidebtn:hover{background:var(--sd-hov);color:#fff}
+  .tab:not(.on):hover .ic,.side .sidebtn:hover .ic{color:#fff}
 }
 @media (max-width:720px){
   .subtabs{flex-wrap:wrap;overflow:visible}
@@ -335,20 +357,22 @@ h2.sec.mhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .supcats{gap:8px}.supcat{flex-direction:column;gap:8px;padding:12px}
   .supduo{grid-template-columns:1fr}.supfala{flex-direction:column;align-items:stretch}
 }
-@media print{#tabs,.noprint,.btn,header,#stor{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
+@media print{.side,#tabs,.noprint,.btn,header,#stor{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
 <body class="gate-on">
 <div id="gate" class="gate"></div>
 <div class="shell" id="shell" style="display:none">
   <aside class="side">
-    <div class="brand"><img class="brandimg" src="" id="brandLogo" alt="Fine Gestor"> Fine Gestor</div>
+    <div class="brand"><img class="brandimg" src="" id="brandLogo" alt=""><span>Fine Gestor</span></div>
     <div class="scopebar" id="scopeBar"></div>
-    <button class="menubtn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" onclick="app.menu()"><span class="bars">☰</span><span id="menuLabel">Menu</span><span id="menuBadge"></span></button>
+    <button class="menubtn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" onclick="app.menu()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="menuLabel">Menu</span><span id="menuBadge"></span></button>
     <div class="menuback" onclick="app.menu(false)"></div>
-    <nav class="tabs" id="tabs"></nav>
-    <button class="icon sidetheme" id="themeBtn" type="button" onclick="app.tema()"></button>
-    <button class="icon sidecfg" aria-label="Configurações" onclick="app.settings()">⚙️<span class="tx"> Configurações</span></button>
+    <nav class="tabs" id="tabs" aria-label="Funções"></nav>
+    <div class="sidefoot">
+      <button class="sidebtn" id="themeBtn" type="button" onclick="app.tema()"></button>
+      <button class="sidebtn" id="cfgBtn" type="button" aria-label="Configurações" title="Configurações" onclick="app.settings()"></button>
+    </div>
   </aside>
   <div class="content">
     <div class="wrap">
@@ -372,7 +396,29 @@ var DOWF=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira'
 var IN_TYPES={salario:'Salário',transferencia:'Transferência recebida',pagamento:'Pagamento recebido',outro:'Outra entrada'};
 var BILL_CATS={divida:'Dívida',contrato:'Contrato realizado',plano:'Plano contratado',fixa:'Dívida fixa',pontual:'Dívida pontual'};
 var BILL_TABS=[['divida','Dívidas','🏦'],['contrato','Contratos','📄'],['plano','Planos','📦'],['fixa','Fixas','🔁'],['pontual','Pontuais','📌'],['pagos','Pagas','✅']];
-var TABS=[['painel','🏠','Painel'],['cal','📅','Calendário'],['entradas','💵','Entradas'],['contas','🧾','Contas'],['quitar','🎯','Quitar dívidas'],['rel','📊','Relatórios'],['negocio','💼','Meu negócio'],['buscar','🔍','Buscar'],['calc','🧮','Calculadora'],['cartoes','💳','Cartões'],['bancos','🏦','Bancos'],['poup','🐷','Poupança'],['notif','🔔','Notificações'],['sup','🎧','Suporte']];
+/* id, nome, grupo do menu (o título do grupo aparece antes do primeiro item dele) */
+var TABS=[['painel','Painel',''],['cal','Calendário',''],['entradas','Entradas','Seu dinheiro'],['contas','Contas','Seu dinheiro'],['cartoes','Cartões','Seu dinheiro'],['bancos','Bancos','Seu dinheiro'],['poup','Poupança','Seu dinheiro'],['quitar','Quitar dívidas','Planejamento'],['rel','Relatórios','Planejamento'],['negocio','Meu negócio','Planejamento'],['calc','Calculadora','Planejamento'],['buscar','Buscar','Ajuda e avisos'],['notif','Notificações','Ajuda e avisos'],['sup','Suporte','Ajuda e avisos']];
+/* ícones de traço do menu (24x24) */
+var ICONS={
+painel:'<path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M9.5 20.5V14h5v6.5"/>',
+cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>',
+entradas:'<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M3.5 15.5V18A2.5 2.5 0 0 0 6 20.5h12a2.5 2.5 0 0 0 2.5-2.5v-2.5"/>',
+contas:'<path d="M5.5 3.5h13v17l-2.200-1.5-2.150 1.5L12 19l-2.150 1.5L7.700 19l-2.200 1.5z"/><path d="M9 8.5h6M9 12.5h6"/>',
+cartoes:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',
+bancos:'<path d="M3.5 9.5 12 4l8.5 5.5zM5.5 9.5V17M10 9.5V17M14 9.5V17M18.5 9.5V17M3.5 20h17M4.5 17h15"/>',
+poup:'<path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/><path d="M16 10h.01M2 8v1a2 2 0 0 0 2 2h1"/>',
+quitar:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
+rel:'<path d="M3.5 20.5h17M6.5 17v-4.5M12 17V5M17.5 17V9"/>',
+negocio:'<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V6A2 2 0 0 1 10.5 4h3a2 2 0 0 1 2 2v1.5M3 13h18M12 12v2"/>',
+calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+notif:'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10zM10 20a2.200 2.200 0 0 0 4 0"/>',
+sup:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="4" height="6" rx="1.5"/><rect x="17" y="13.5" width="4" height="6" rx="1.5"/>',
+sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',
+lua:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+cfg:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+fechar:'<path d="M6 6l12 12M18 6 6 18"/>'};
+function ico(k){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>';}
 var NICON={cadastro:'📝',pagamento:'💸',recebimento:'💰',encerrada:'🔒',concretizada:'✅',marcacao:'📌',alerta:'⚠️',deposito:'🐷',saque:'💸'};
 
 function $(s,r){return (r||document).querySelector(s);}
@@ -1006,7 +1052,7 @@ var AJUDA=[
 ['alertas','🔔','Alertas e calendário','Avisos de vencimento e Telegram.',[
   ['Como recebo avisos no Telegram?','Abra ⚙️ Configurações → <b>🔔 Alertas por Telegram</b> → Conectar Telegram, toque em Iniciar no Telegram e volte ao programa. Você escolhe o horário do resumo diário.',1],
   ['Como mudo os dias de antecedência dos avisos?','Em ⚙️ Configurações → Alertas e aparência, mude “Avisar com (dias de antecedência)” e toque em <b>Salvar</b>.'],
-  ['Como mudo o fundo para branco ou escuro?','Toque no botão <b>☀️ Fundo branco</b> (ou <b>🌙 Fundo escuro</b>), ao lado de ⚙️ Configurações. No celular ele aparece só como ☀️ ou 🌙, no alto da tela. A escolha vale só para aquele aparelho.'],
+  ['Como mudo o fundo para branco ou escuro?','Toque no botão <b>Fundo branco</b> (ou <b>Fundo escuro</b>), no fim do menu, logo acima de Configurações. No celular ele aparece só como um sol ou uma lua, no alto da tela. A escolha vale só para aquele aparelho.'],
   ['Posso levar os vencimentos para a agenda do celular?','Sim. Em ⚙️ Configurações, use <b>Exportar calendário (.ics)</b> e abra o arquivo no seu aplicativo de agenda.']]],
 ['relatorios','📊','Relatórios e dívidas','PDF, planilhas, MEI e plano de quitação.',[
   ['Como gero um PDF ou uma planilha?','Em <b>Relatórios</b>, use o botão de PDF e escolha “Salvar como PDF” na impressão. A planilha geral fica em ⚙️ Configurações → <b>Exportar planilha (.csv)</b>.'],
@@ -1667,16 +1713,19 @@ var lastDay=todayISO();
 function renderChrome(){
   var s=alertSummary();var urgent=s.late.length+s.today.length;
   var unread=db.notifs.filter(function(n){return !n.read;}).length;
-  $('#tabs').innerHTML=TABS.filter(function(t){return t[0]!=='negocio'||modoOn();}).map(function(t){
-    var b='';
+  var grp='';
+  $('#tabs').innerHTML='<div class="tabhead"><span>Menu</span><button type="button" aria-label="Fechar menu" onclick="app.menu(false)">'+ico('fechar')+'</button></div>'+TABS.filter(function(t){return t[0]!=='negocio'||modoOn();}).map(function(t){
+    var b='',g='';
+    if(t[2]!==grp){grp=t[2];g='<div class="tabgr">'+grp+'</div>';}
     if(t[0]==='painel'&&urgent)b='<span class="tb red">'+urgent+'</span>';
     if(t[0]==='notif'&&unread)b='<span class="tb">'+unread+'</span>';
-    return '<button class="tab'+(ui.tab===t[0]?' on':'')+'" onclick="app.go(\''+t[0]+'\')">'+t[1]+' '+t[2]+b+'</button>';
+    return g+'<button class="tab'+(ui.tab===t[0]?' on" aria-current="page':'')+'" onclick="app.go(\''+t[0]+'\')">'+ico(t[0])+'<span>'+t[1]+'</span>'+b+'</button>';
   }).join('');
   var sbar=$('#scopeBar');
-  if(sbar){if(modoOn()){var vz=db.settings.visao||'tudo';sbar.className='scopebar on';sbar.innerHTML=[['tudo','Tudo'],['pessoal','👤 Pessoal'],['negocio','💼 Negócio']].map(function(x){return '<button class="'+(vz===x[0]?'on':'')+'" onclick="app.scope(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');}else{sbar.className='scopebar';sbar.innerHTML='';}}
+  if(sbar){if(modoOn()){var vz=db.settings.visao||'tudo';sbar.className='scopebar on';sbar.innerHTML=[['tudo','Tudo'],['pessoal','Pessoal'],['negocio','Negócio']].map(function(x){return '<button class="'+(vz===x[0]?'on':'')+'" onclick="app.scope(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');}else{sbar.className='scopebar';sbar.innerHTML='';}}
   var cur=TABS.filter(function(t){return t[0]===ui.tab;})[0];
-  $('#menuLabel').textContent=cur?cur[1]+' '+cur[2]:'Menu';
+  $('#menuLabel').innerHTML=cur?ico(cur[0])+cur[1]:'Menu';
+  $('#cfgBtn').innerHTML=ico('cfg')+'<span class="tx">Configurações</span>';
   $('#menuBadge').innerHTML=(urgent+unread)?'<span class="tb red">'+(urgent+unread)+'</span>':'';
   $('#stor').innerHTML=storageOK?'':'<div class="banner warn"><div>⚠️ Este navegador não permitiu salvar os dados. O que você lançar some ao fechar a página. Use ⚙️ → Exportar backup.</div></div>';
   applyTheme();
@@ -1707,7 +1756,7 @@ function applyTheme(){
   else document.documentElement.removeAttribute('data-theme');
   if(btn){
     var tx=isDark()?'Fundo branco':'Fundo escuro';
-    btn.innerHTML=(isDark()?'☀️':'🌙')+'<span class="tx"> '+tx+'</span>';
+    btn.innerHTML=ico(isDark()?'sol':'lua')+'<span class="tx">'+tx+'</span>';
     btn.title='Mudar para '+tx.toLowerCase();btn.setAttribute('aria-label',btn.title);
   }
 }
