@@ -1,6 +1,7 @@
 /* Fine Gestor — uso offline. Troque a versão abaixo a cada atualização do index.html. */
-var CACHE='fine-gestor-v25';
-var FILES=['./','index.html','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+var CACHE='fine-gestor-v26';
+/* './' é o próprio index.html; no Cloudflare, pedir 'index.html' vira redirecionamento e não abriria sem internet */
+var FILES=['./','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES);}).then(function(){return self.skipWaiting();}));
 });
@@ -13,6 +14,6 @@ self.addEventListener('fetch',function(e){
   e.respondWith(
     fetch(e.request).then(function(r){
       var copy=r.clone();caches.open(CACHE).then(function(c){c.put(e.request,copy);});return r;
-    }).catch(function(){return caches.match(e.request).then(function(m){return m||caches.match('index.html');});})
+    }).catch(function(){return caches.match(e.request).then(function(m){return m||caches.match('./');});})
   );
 });

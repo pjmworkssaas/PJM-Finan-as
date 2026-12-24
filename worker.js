@@ -3,7 +3,7 @@
    Variáveis em Settings → Variables and Secrets:
    ASAAS_API_KEY (secret, começa com $aact_prod_) · ASAAS_WEBHOOK_TOKEN (secret, senha de 32+ caracteres, a mesma digitada no webhook do Asaas). O Asaas só liga com as duas.
    ASAAS_AMBIENTE=teste só num servidor separado de testes: sem isso, uma chave de testes ($aact_hmlg_) é ignorada.
-   MP_ACCESS_TOKEN (secret) · PRICE (ex.: 59.90) · ALLOWED_ORIGIN (ex.: https://seuusuario.github.io) · TG_TOKEN (secret) e TG_CHAT (alerta pelo Telegram)
+   MP_ACCESS_TOKEN (secret) · PRICE (ex.: 59.90) · ALLOWED_ORIGIN (endereços do programa, separados por vírgula, ex.: https://seuusuario.github.io, https://fine.seudominio.com.br) · TG_TOKEN (secret) e TG_CHAT (alerta pelo Telegram)
    Grupo com tópicos: TG_CHAT = ID do grupo (-100…) · TG_TOPIC = ID do tópico Pagamentos (número) · TG_TOPIC_SUPORTE = tópico 🔵 Suporte (chamados abertos no programa) · TG_TOPIC_AVISOS = tópico 🔔 Avisos clientes (acompanhamento dos alertas, sem dados pessoais)
    Alertas dos clientes: TG_BOT_TOKEN (secret, bot dos clientes) · TG_BOT_SECRET (secret, senha do webhook do bot) · cron a cada 15 min
    Chave automática: SUPABASE_URL · SUPABASE_SERVICE_KEY (secret) · APP_URL (endereço do programa)
@@ -13,12 +13,20 @@
 const ORDER = /^ORD[0-9A-Za-z]+$/;
 const mapStatus = (s) => (s === 'processed' ? 'approved' : ['failed', 'canceled', 'expired'].includes(s) ? 'rejected' : 'pending');
 
+/* o programa pode abrir em mais de um endereço: devolve o de quem chamou, se estiver na lista; senão, o primeiro */
+function origemLiberada(req, env) {
+  const lista = String(env.ALLOWED_ORIGIN || '*').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
+  const origem = req.headers.get('Origin') || '';
+  return lista.includes(origem) ? origem : lista[0] || '*';
+}
+
 export default {
   async scheduled(event, env, ctx) { const now = new Date((event && event.scheduledTime) || Date.now()); ctx.waitUntil(runAlerts(env, now)); if (Math.floor(now.getUTCMinutes() / 15) === 2) ctx.waitUntil(conciliar(env, now)); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const cors = {
-      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
+      'Access-Control-Allow-Origin': origemLiberada(req, env),
+      'Vary': 'Origin',
       'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
