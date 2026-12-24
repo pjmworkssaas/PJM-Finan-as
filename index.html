@@ -2184,6 +2184,8 @@ function cReq(path,opt,tok){
     return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}return {ok:r.ok,status:r.status,json:j};});
   });
 }
+/* os links dos e-mails voltam para o endereço em que a pessoa está; se ele não estiver liberado no Supabase, vale o endereço principal */
+function cVolta(){return '?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/[^\/]*$/,''));}
 function saveSession(j){
   if(!j||!j.access_token||!j.user)return null;
   var s={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+((j.expires_in||3600)-60)*1000,user:{id:j.user.id,email:j.user.email}};
@@ -2645,7 +2647,7 @@ window.app={
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return renderLogin(mode,'Informe um e-mail válido.');
     if(pw.length<6)return renderLogin(mode,'A senha precisa ter pelo menos 6 caracteres.');
     if(mode==='signup'&&!$('#c_ok').checked)return renderLogin(mode,'Para criar a conta, aceite os termos.');
-    var call=mode==='signup'?cReq('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:em,password:pw})}):cReq('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})});
+    var call=mode==='signup'?cReq('/auth/v1/signup'+cVolta(),{method:'POST',body:JSON.stringify({email:em,password:pw})}):cReq('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})});
     call.then(function(r){
       if(r.ok&&r.json&&r.json.access_token){saveSession(r.json);if(mode==='signup')db.settings.termsAccepted=new Date().toISOString();cloudBoot();return;}
       if(r.ok&&mode==='signup'){renderLogin('login','','Conta criada! Enviamos um e-mail de confirmação. Confirme e depois entre.');return;}
@@ -2655,7 +2657,7 @@ window.app={
   cForgot:function(){
     var em=($('#c_email').value||'').trim().toLowerCase();lastEmail=em;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return renderLogin('login','Digite seu e-mail acima e clique de novo.');
-    cReq('/auth/v1/recover',{method:'POST',body:JSON.stringify({email:em})}).then(function(){renderLogin('login','','Se este e-mail tiver conta, enviamos um link para criar uma nova senha.');}).catch(function(){renderLogin('login','Sem conexão.');});
+    cReq('/auth/v1/recover'+cVolta(),{method:'POST',body:JSON.stringify({email:em})}).then(function(){renderLogin('login','','Se este e-mail tiver conta, enviamos um link para criar uma nova senha.');}).catch(function(){renderLogin('login','Sem conexão.');});
   },
   cSetPw:function(){
     var pw=$('#c_pw').value||'';if(pw.length<6)return renderNewPw('A senha precisa ter pelo menos 6 caracteres.');
