@@ -311,6 +311,7 @@ atualizar:'<path d="M20 11a8 8 0 1 0-.9 5M20 5v6h-6"/>',
 clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.200a6.500 6.500 0 0 1 3.500 5.800"/>',
 ativ:'<path d="M3 12h4l3 7 4-14 3 7h4"/>',
 abrir:'<path d="M14 4h6v6M20 4l-9 9M18 14v4.500A1.500 1.500 0 0 1 16.500 20h-11A1.500 1.500 0 0 1 4 18.500v-11A1.500 1.500 0 0 1 5.500 6H10"/>',
+elo:'<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.300 1.300M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.300-1.300"/>',
 mais:'<path d="M12 5v14M5 12h14"/>',
 baixar:'<path d="M12 4v11M7.500 11 12 15.500 16.500 11M4 20h16"/>',
 esq:'<path d="m14.500 6-6 6 6 6"/>',dir:'<path d="m9.500 6 6 6-6 6"/>'};
@@ -335,8 +336,8 @@ function grafico(b){   /* b: [{l:rótulo, n:nome completo, v:valor, q:vendas}] *
 function porMes(vs,ym,n){var o=[];for(var i=n-1;i>=0;i--){var k=ymAdd(ym,-i),a=vs.filter(function(r){return dkey(r.pg).slice(0,7)===k;});o.push({l:MES[Number(k.slice(5))-1].slice(0,3),n:cap(ymName(k)),v:soma(a),q:a.length});}return o;}
 function porDia(vs,de,ate){var o=[],d=new Date(de+'T12:00:00');for(;dkey(d)<=ate;d.setDate(d.getDate()+1)){var k=dkey(d),a=vs.filter(function(r){return dkey(r.pg)===k;});o.push({l:k.slice(8)+'/'+k.slice(5,7),n:br(k),v:soma(a),q:a.length});}return o;}
 /* ===================== telas ===================== */
-var TABS=[['geral','Visão geral','painel',''],['vendas','Vendas','rel','Negócio'],['clientes','Clientes','clientes','Negócio'],['notas','Notas fiscais','contas','Negócio'],['suporte','Suporte','sup','Atendimento'],['avisos','Avisos e lembretes','notif','Atendimento'],['cal','Calendário','cal','Atendimento'],['ativ','Atividades','ativ','Registro']];
-var VIEW={geral:vGeral,vendas:vVendas,clientes:vClientes,notas:vNotas,suporte:vSuporte,avisos:vAvisos,cal:vCal,ativ:vAtiv};
+var TABS=[['geral','Visão geral','painel',''],['vendas','Vendas','rel','Negócio'],['clientes','Clientes','clientes','Negócio'],['notas','Notas fiscais','contas','Negócio'],['suporte','Suporte','sup','Atendimento'],['avisos','Avisos e lembretes','notif','Atendimento'],['cal','Calendário','cal','Atendimento'],['ativ','Atividades','ativ','Registro'],['central','Central PJM','elo','Registro']];
+var VIEW={geral:vGeral,vendas:vVendas,clientes:vClientes,notas:vNotas,suporte:vSuporte,avisos:vAvisos,cal:vCal,ativ:vAtiv,central:vCentral};
 function loginView(err,mail){
   document.body.classList.remove('menu-open');
   root.innerHTML='<div class="login"><form id="lf"><img src="icon-192.png" alt=""><h1>Painel do administrador</h1><p class="mut sm">Fine Gestor. Acesso restrito.</p>'+
@@ -470,6 +471,22 @@ function vAtiv(){
   var L=D.events.filter(function(e){return !AT[S.at]||AT[S.at].indexOf(e.kind)>=0;});
   return chips([['todas','Todas'],['pagamentos','Pagamentos'],['licencas','Licenças'],['notas','Notas fiscais']],S.at,'atf',1)+'<section class="c" style="margin-top:14px">'+(L.length?atos(L.slice(0,S.atn)):vazio('Nenhuma atividade neste filtro'))+'</section>'+(L.length>S.atn?'<div class="acts" style="justify-content:center">'+btn('Mostrar mais','atn')+'</div>':'');
 }
+/* Central PJM: liga este programa ao administrador principal. Quem confere o acesso é o servidor (worker.js). */
+var CEN={st:null,cod:null,erro:'',indo:false};
+function cen(m){return tok().then(function(t){
+  if(!CFG.api)throw new Error('falta o endereço do servidor no config.js');
+  return fetch(CFG.api+'/admin/central',{method:m,cache:'no-store',headers:{Authorization:'Bearer '+t}}).catch(function(){throw new Error('o servidor não respondeu');});}).then(function(r){
+  return r.json().catch(function(){return {};}).then(function(j){if(r.status===401)return Promise.reject('login');if(r.status===404)throw new Error('o servidor (worker.js) ainda não foi atualizado');if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j;});});}
+function cenLer(){CEN.indo=true;return cen('GET').then(function(j){CEN.st=j;CEN.erro='';if(j.conectado&&!j.codigoAteh)CEN.cod=null;},function(e){if(e==='login')throw e;CEN.erro=e.message;}).then(function(){CEN.indo=false;},function(e){CEN.indo=false;throw e;});}
+function vCentral(){
+  var s=CEN.st,c=CEN.cod;
+  if(!s&&!CEN.erro){if(!CEN.indo)cenLer().then(function(){if(S.tab==='central'&&sess()&&!document.querySelector('.ov'))render();}).catch(erro);return '<section class="c">'+vazio('Consultando a Central…')+'</section>';}
+  if(!s)return '<section class="c">'+vazio('Não foi possível consultar',esc(cap(CEN.erro)))+'<div class="acts" style="justify-content:center">'+btn('Tentar de novo','cenver','','p')+'</div></section>';
+  var h='<section class="c"><div class="ch2"><h2>Ligação com a Central</h2><span class="st '+(s.conectado?'ativo':'')+'">'+(s.conectado?'Conectado':'Não conectado')+'</span></div><p class="mut">'+(s.conectado?'A Central ('+esc(s.central||'PJM')+') acompanha este programa desde '+fdate(s.conectadoEm)+'.':'Gere um código aqui e cole na Central, em Programas › Conectar programa.')+'</p>';
+  if(c)h+='<label for="cencod">Código de liberação</label><textarea id="cencod" readonly rows="4" class="mono" style="word-break:break-all;white-space:pre-wrap">'+esc(c.codigo)+'</textarea><p class="mut sm">Vale até '+hora(c.expiraEm)+', uma única vez. Ele dá controle sobre as licenças: não envie por mensagem.</p><div class="acts">'+btn('Copiar código','cencopia','','p')+btn('Já colei na Central','cenver')+'</div>';
+  h+='<div class="acts">'+btn(c||s.conectado?'Gerar outro código':'Gerar código de liberação','cengera','',c||s.conectado?'':'p')+(s.conectado?btn('Desligar a Central','cendesliga','','d'):'')+'</div></section>';
+  return h+'<section class="c"><h2>O que a Central pode fazer</h2><p class="mut" style="margin-top:8px">Ver clientes, vendas, notas, reembolsos, chamados, avaliações e o último acesso. Desativar e reativar licenças e concluir sugestões.</p><p class="mut" style="margin-top:8px">Ela não recebe os lançamentos financeiros dos clientes, CPF ou CNPJ, WhatsApp nem as chaves de ativação.</p></section>';
+}
 /* ===================== janelas ===================== */
 var VOLTA=null;
 function modal(titulo,html,mini){
@@ -544,8 +561,12 @@ function ir(t){S.tab=t;document.body.classList.remove('menu-open');if(location.h
 var A={
   menu:function(){document.body.classList.toggle('menu-open');},
   theme:function(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('fg-theme',t);}catch(e){}render();},
-  logout:function(){setSess(null);D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],tkErro:0};ROWS=[];loginView();},
-  reload:function(){return done('Dados atualizados');},
+  logout:function(){setSess(null);CEN={st:null,cod:null,erro:'',indo:false};D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],tkErro:0};ROWS=[];loginView();},
+  reload:function(){CEN.st=null;CEN.erro='';return done('Dados atualizados');},
+  cenver:function(){return cenLer().then(render);},
+  cengera:function(){return cen('POST').then(function(j){CEN.cod=j;return cenLer();}).then(render);},
+  cencopia:function(){return copiar(CEN.cod.codigo,'Código copiado');},
+  cendesliga:function(){return pergunta('Desligar a Central?','Ela perde o acesso a este programa na hora. Para voltar, gere outro código.','Desligar',true).then(function(s){if(!s)return;return cen('DELETE').then(function(){CEN.cod=null;return cenLer();}).then(function(){render();toast('Central desligada');});});},
   tab:ir,
   goto:function(v){S.f=v;S.q='';ir('clientes');},
   filter:function(v){S.f=v;render();},
