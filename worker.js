@@ -7,6 +7,7 @@
    Grupo com tópicos: TG_CHAT = ID do grupo (-100…) · TG_TOPIC = ID do tópico Pagamentos (número) · TG_TOPIC_SUPORTE = tópico 🔵 Suporte (chamados abertos no programa) · TG_TOPIC_AVISOS = tópico 🔔 Avisos clientes (acompanhamento dos alertas, sem dados pessoais)
    Alertas dos clientes: TG_BOT_TOKEN (secret, bot dos clientes) · TG_BOT_SECRET (secret, senha do webhook do bot) · cron a cada 15 min
    Chave automática: SUPABASE_URL · SUPABASE_SERVICE_KEY (secret) · APP_URL (endereço do programa)
+   Central PJM (administrador principal): não precisa de variável nova; crie as tabelas com o arquivo central.sql
    Opcional: um KV chamado SEEN, para não repetir o aviso da mesma venda.
    No painel do Asaas: Integrações → Webhooks → URL = https://SEU-WORKER/webhook/asaas, com o token acima, envio sequencial, eventos de cobranças.
    No painel do Mercado Pago: Webhooks → Configurar notificações → URL = https://SEU-WORKER/webhook, evento "Order (Mercado Pago)". */
@@ -27,7 +28,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': origemLiberada(req, env),
       'Vary': 'Origin',
-      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -43,6 +44,12 @@ export default {
         const d = await (await mpFetch(env, '/v1/orders/' + id)).json();
         return json({ status: mapStatus(d.status) });
       }
+      /* Central PJM: só responde a pedido assinado ou a um código válido */
+      if (url.pathname === '/api/central') {
+        try { return await conexaoCentral(env).atender(req); }
+        catch (e) { if (e instanceof CentralErro) return json({ ok: false, erro: e.message }, e.status); throw e; }
+      }
+      if (url.pathname === '/admin/central') return await handleAdminCentral(req, env, json, url.origin);
       /* chamados de suporte abertos dentro do programa */
       if (url.pathname === '/suporte' && req.method === 'POST') return handleSuporte(req, env, json);
       /* bot dos clientes: o Telegram avisa aqui quando alguém fala com o bot */
@@ -571,5 +578,316 @@ async function alertarVenda(env, venda, lic) {
   if (topic) {
     const n = await fetch('https://ntfy.sh/' + topic, { method: 'POST', headers: { Title: 'Venda aprovada - Fine Gestor', Tags: 'moneybag' }, body: msg });
     console.log('ntfy HTTP', n.status);
+  }
+}
+
+/* ---------- Central PJM (administrador principal) ----------
+   Kit de conexão: igual ao dos outros programas da PJM (kit-conexao/central-kit.ts), sem os tipos. Não altere aqui.
+   O administrador gera um código (15 minutos, uma vez) no painel, cola na Central e ela recebe uma chave só deste programa.
+   Todo pedido da Central vem assinado com essa chave. Tabelas em central.sql. */
+const { criarConexaoCentral, CentralErro } = (() => {
+  const VALIDADE_CODIGO_MS = 15 * 60_000;
+  const JANELA_SEGUNDOS = 300;
+  const LIMITE_CORPO = 20_000;
+  const VERSAO_CENTRAL = 1;
+  /** Erro com mensagem que pode ser mostrada na Central. */
+  class CentralErro extends Error {
+      status;
+      constructor(message, status = 400) {
+          super(message);
+          this.status = status;
+      }
+  }
+  const te = new TextEncoder();
+  const hex = (b) => Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+  const deHex = (s) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
+  const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", te.encode(s)));
+  const b64url = (s) => btoa(s).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  const responder = (dados, status = 200) => new Response(JSON.stringify(dados), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  function criarConexaoCentral(op) {
+      const cofre = async () => {
+          if (String(op.segredo ?? "").length < 32)
+              throw new CentralErro("Falta configurar o segredo do servidor (32 caracteres ou mais).", 503);
+          return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode(`central-pjm:${op.segredo}`)), "AES-GCM", false, ["encrypt", "decrypt"]);
+      };
+      const cifrar = async (texto) => {
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          return `${hex(iv)}:${hex(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cofre(), te.encode(texto)))}`;
+      };
+      const decifrar = async (guardado) => {
+          const [iv, dados] = guardado.split(":");
+          const k = await cofre();
+          try {
+              return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deHex(iv) }, k, deHex(dados)));
+          }
+          catch {
+              throw new CentralErro("A ligação deste programa precisa ser refeita. Gere outro código.", 401);
+          }
+      };
+      async function parear(request) {
+          const corpo = (await request.text()).slice(0, 2000);
+          let d = {};
+          try {
+              d = JSON.parse(corpo);
+          }
+          catch { /* tratado abaixo */ }
+          const codigo = String(d.codigo ?? "");
+          const recusar = () => new CentralErro("Código inválido, vencido ou já usado. Gere outro no programa.", 401);
+          if (!/^[0-9a-f]{64}$/.test(codigo))
+              throw recusar();
+          const hash = await sha256(codigo);
+          const agora = Date.now();
+          if (d.confirmar !== true) {
+              // Só confere, sem gastar: a Central mostra o nome do programa antes de confirmar.
+              const c = await op.armazem.ler();
+              if (!c?.codigo_hash || c.codigo_hash !== hash || Number(c.codigo_expira) <= agora)
+                  throw recusar();
+              return responder({ ok: true, versao: VERSAO_CENTRAL, programa: op.programa });
+          }
+          const chave = hex(crypto.getRandomValues(new Uint8Array(32)));
+          if (!(await op.armazem.conectar(hash, agora, await cifrar(chave), String(d.central ?? "").slice(0, 200), new Date(agora).toISOString())))
+              throw recusar();
+          return responder({ ok: true, versao: VERSAO_CENTRAL, programa: op.programa, chave });
+      }
+      async function conferir(request) {
+          const negar = () => new CentralErro("Pedido não autorizado.", 401);
+          const tempo = request.headers.get("x-central-tempo") ?? "";
+          const pedido = request.headers.get("x-central-pedido") ?? "";
+          const assinatura = request.headers.get("x-central-assinatura") ?? "";
+          if (!/^\d{10}$/.test(tempo) || !/^[0-9a-f-]{36}$/.test(pedido) || !/^[0-9a-f]{64}$/.test(assinatura))
+              throw negar();
+          if (Math.abs(Date.now() / 1000 - Number(tempo)) > JANELA_SEGUNDOS)
+              throw negar();
+          const guardada = (await op.armazem.ler())?.chave;
+          if (!guardada)
+              throw new CentralErro("Este programa desligou a ligação com a Central.", 401);
+          const corpo = request.method === "GET" ? "" : await request.text();
+          if (corpo.length > LIMITE_CORPO)
+              throw new CentralErro("Pedido grande demais.", 413);
+          const mensagem = ["central-pjm", request.method, tempo, pedido, await sha256(corpo)].join("\n");
+          const k = await crypto.subtle.importKey("raw", te.encode(await decifrar(guardada)), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+          // crypto.subtle.verify compara em tempo constante.
+          if (!(await crypto.subtle.verify("HMAC", k, deHex(assinatura), te.encode(mensagem))))
+              throw negar();
+          return { corpo, pedido };
+      }
+      return {
+          /** Gera o código que o administrador cola na Central. `endereco` é a URL completa da rota da Central neste programa. */
+          async gerarCodigo(endereco) {
+              await cofre();
+              const url = new URL(endereco);
+              if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname))
+                  throw new CentralErro("O endereço do programa precisa ser https.", 503);
+              const codigo = hex(crypto.getRandomValues(new Uint8Array(32)));
+              const expira = Date.now() + VALIDADE_CODIGO_MS;
+              await op.armazem.guardarCodigo(await sha256(codigo), expira);
+              return { codigo: `CPJM-${b64url(JSON.stringify([url.href, codigo]))}`, expiraEm: new Date(expira).toISOString() };
+          },
+          async situacao() {
+              const c = await op.armazem.ler();
+              return { conectado: Boolean(c?.chave), central: c?.chave ? c.central : null, conectadoEm: c?.chave ? c.conectado_em : null, codigoAteh: c?.codigo_hash && Number(c.codigo_expira) > Date.now() ? new Date(Number(c.codigo_expira)).toISOString() : null };
+          },
+          desligar: () => op.armazem.desligar(),
+          /** Atende a rota da Central: GET (retrato), POST (ordem) e POST com x-central-conectar (troca do código). */
+          async atender(request) {
+              try {
+                  if (request.method === "POST" && request.headers.get("x-central-conectar"))
+                      return await parear(request);
+                  if (request.method !== "GET" && request.method !== "POST")
+                      throw new CentralErro("Método não aceito.", 405);
+                  const { corpo, pedido } = await conferir(request);
+                  if (request.method === "GET") {
+                      return responder({
+                          manutencao: false, resumo: {}, clientes: [], cobrancas: [], notas: [], notasAviso: "", cancelamentos: [], opinioes: [], chamados: [], acessos: [], avisos: [], pendencias: [],
+                          ...(await op.retrato()),
+                          ok: true, versao: VERSAO_CENTRAL, geradoEm: new Date().toISOString(), acoes: Object.keys(op.acoes),
+                      });
+                  }
+                  let dados;
+                  try {
+                      dados = JSON.parse(corpo);
+                  }
+                  catch {
+                      throw new CentralErro("Pedido inválido.");
+                  }
+                  if (!(await op.armazem.usarPedido(pedido, Date.now())))
+                      throw new CentralErro("Este pedido já foi recebido.", 409);
+                  const acao = String(dados.acao ?? "");
+                  if (acao === "desconectar") {
+                      await op.armazem.desligar();
+                      return responder({ ok: true, mensagem: "Ligação encerrada." });
+                  }
+                  if (!Object.hasOwn(op.acoes, acao))
+                      throw new CentralErro("Este programa não aceita essa ação.");
+                  const operador = `central:${String(dados.operador ?? "").trim().toLowerCase().slice(0, 160)}`;
+                  return responder({ ok: true, mensagem: await op.acoes[acao](dados, { operador, pedido, request }) });
+              }
+              catch (erro) {
+                  if (erro instanceof CentralErro)
+                      return responder({ ok: false, erro: erro.message }, erro.status);
+                  console.error("Falha na conexão com a Central", erro instanceof Error ? erro.message : erro);
+                  // "incerto": a ação pode ter começado; a Central pede para conferir antes de repetir.
+                  return responder({ ok: false, incerto: true, erro: `O ${op.programa.nome} não conseguiu concluir o pedido.` }, 500);
+              }
+          },
+      };
+  }
+  return { criarConexaoCentral, CentralErro };
+})();
+
+/* onde a conexão fica guardada: duas tabelas que só o servidor acessa */
+async function sbOk(resposta) {
+  const r = await resposta;
+  if (r.ok) { const t = await r.text(); return t ? JSON.parse(t) : []; }
+  const t = (await r.text()).slice(0, 300);
+  if (/central_(conexao|pedidos)/.test(t) && (r.status === 404 || /42P01|42501|PGRST205/.test(t))) throw new CentralErro('Falta criar as tabelas da Central no banco (arquivo central.sql).', 503);
+  throw new Error('Supabase HTTP ' + r.status + ' ' + t.slice(0, 120));
+}
+function armazemCentral(sb) {
+  return {
+    ler: async () => (await sbOk(sb('/central_conexao?select=codigo_hash,codigo_expira,chave,central,conectado_em&id=eq.1')))[0] || null,
+    guardarCodigo: async (codigo_hash, codigo_expira) => { await sbOk(sb('/central_conexao', 'POST', { id: 1, codigo_hash, codigo_expira }, 'resolution=merge-duplicates,return=minimal')); },
+    /* o filtro pelo código faz só uma troca valer, mesmo com dois pedidos ao mesmo tempo */
+    conectar: async (hash, agora, chave, central, conectado_em) => (await sbOk(sb('/central_conexao?id=eq.1&codigo_hash=eq.' + hash + '&codigo_expira=gt.' + agora, 'PATCH', { chave, central, conectado_em, codigo_hash: null, codigo_expira: null }, 'return=representation'))).length > 0,
+    desligar: async () => { await sbOk(sb('/central_conexao?id=eq.1', 'DELETE', null, 'return=minimal')); },
+    usarPedido: async (id, em) => {
+      await sbOk(sb('/central_pedidos?em=lt.' + (em - 86400000), 'DELETE', null, 'return=minimal'));
+      const r = await sb('/central_pedidos', 'POST', { id, em }, 'return=minimal');
+      if (r.status === 409) return false;
+      await sbOk(r); return true;
+    },
+  };
+}
+
+/* o Supabase devolve no máximo 1000 linhas por vez */
+async function tudoSb(sb, path) {
+  const out = [];
+  for (let i = 0; i < 5; i++) { const p = await sbOk(sb(path + '&limit=1000&offset=' + out.length)); out.push(...p); if (p.length < 1000) break; }
+  return out;
+}
+const COBRANCA = { pago: 'pago', aguardando: 'pendente', cancelado: 'cancelado', reembolsado: 'devolvido' };
+const centavos = (v) => Math.round(Number(v || 0) * 100);
+const meioPago = (o) => { const f = String(o.forma || '').toLowerCase(); return (ASAAS_ID.test(o.id) ? 'Asaas' : 'Mercado Pago') + ', ' + (f === 'pix' ? 'Pix' : /bol/.test(f) ? 'boleto' : 'cartão'); };
+function lerChamado(t) {   /* o programa manda o tipo no começo do assunto */
+  const a = String(t.assunto || ''), n = /^\[Avaliação\] ([1-5]) de 5/.exec(a);
+  const tipo = /^\[Sugestão\]/.test(a) ? 'Sugestão' : /^\[Avaliação\]/.test(a) ? 'Avaliação' : /^\[Atendimento\]/.test(a) ? 'Nota do atendimento' : '';
+  return { tipo, nota: n ? Number(n[1]) : null, titulo: a.replace(/^\[(Sugestão|Avaliação|Atendimento)\]\s*/, '') };
+}
+
+/* o que a Central vê. Nunca envia os lançamentos financeiros dos clientes, CPF/CNPJ, WhatsApp nem chaves de ativação. */
+async function retratoCentral(env, sb) {
+  const pendencias = [];
+  const opcional = (nome, p) => p.catch((e) => { console.log('Central:', nome, msgErro(e)); pendencias.push(nome); return []; });
+  const contas = async () => {
+    const k = String(env.SUPABASE_SERVICE_KEY).trim();
+    const r = await fetch(String(env.SUPABASE_URL).trim().replace(/\/+$/, '') + '/auth/v1/admin/users?page=1&per_page=1000', { headers: { apikey: k, Authorization: 'Bearer ' + k } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return (await r.json()).users || [];
+  };
+  const [pedidos, licencas, eventos, chamados, usuarios] = await Promise.all([
+    tudoSb(sb, '/orders?select=*&order=created_at.desc,id.desc'),
+    tudoSb(sb, '/licenses?select=*&order=created_at.desc,id.desc'),
+    tudoSb(sb, '/events?select=order_id,kind,at&kind=in.(pago,reembolsado)&order=at.desc'),
+    opcional('support_tickets', sbOk(sb('/support_tickets?select=id,email,assunto,mensagem,created_at,atendido_em&order=created_at.desc&limit=300'))),
+    opcional('contas de acesso', contas()),
+  ]);
+  const quando = { pago: new Map(), reembolsado: new Map() };
+  for (const e of eventos) if (e.order_id) quando[e.kind].set(e.order_id, e.at);   /* vem do mais novo ao mais antigo: fica o primeiro */
+  const pedido = new Map(pedidos.map((o) => [o.id, o])), conta = new Map(usuarios.map((u) => [u.id, u]));
+  const pagoEm = (o) => (['pago', 'reembolsado'].includes(o.status) ? quando.pago.get(o.id) || o.created_at : null);
+  const nome = (x) => x.nome || x.email || 'Sem nome';
+  const pagos = pedidos.filter((o) => o.status === 'pago'), mes = Date.now() - 30 * 86400000;
+  const semNota = pagos.filter((o) => (o.nf_status || 'pendente') === 'pendente').length;
+  const lidos = chamados.map((t) => ({ ...t, ...lerChamado(t) }));
+  return {
+    resumo: { contas: licencas.length, recebido30: pagos.filter((o) => Date.parse(pagoEm(o)) >= mes).reduce((s, o) => s + centavos(o.valor), 0) },
+    clientes: licencas.map((l) => {
+      const o = pedido.get(l.order_id), u = conta.get(l.user_id);
+      return {
+        id: 'licenca:' + l.id, tipo: o ? 'Cliente' : 'Licença manual', nome: (o && o.nome) || nome(l), email: (u && u.email) || l.email || (o && o.email) || '', local: '', plano: 'licença única',
+        situacao: l.status === 'ativa' ? 'ativo' : l.status !== 'cancelada' ? 'pendente' : o && o.status === 'reembolsado' ? 'cancelado' : 'bloqueado',
+        desde: l.created_at, visto: (u && u.last_sign_in_at) || null, protegido: false, falhas: 0, travada: false,
+      };
+    }),
+    cobrancas: pedidos.slice(0, 300).map((o) => ({ id: o.id, cliente: nome(o), descricao: 'Licença de uso', meio: meioPago(o), centavos: centavos(o.valor), situacao: COBRANCA[o.status] || 'pendente', criado: o.created_at, pago: pagoEm(o) })),
+    notas: pedidos.filter((o) => o.nf_status === 'emitida').slice(0, 200).map((o) => ({ id: 'nota:' + o.id, cliente: nome(o), centavos: centavos(o.valor), situacao: 'emitida', numero: o.nf_numero || '', data: o.nf_data || null })),
+    notasAviso: semNota ? (semNota === 1 ? '1 venda paga ainda está' : semNota + ' vendas pagas ainda estão') + ' sem nota registrada. Registre no painel do Fine Gestor.' : '',
+    cancelamentos: pedidos.filter((o) => o.status === 'reembolsado').map((o) => ({ id: o.id, cliente: nome(o), plano: 'licença única (reembolso)', pedidoEm: quando.reembolsado.get(o.id) || o.created_at, acessoAte: null, concluido: true })),
+    opinioes: lidos.filter((t) => t.tipo).slice(0, 100).map((t) => ({ id: String(t.id), cliente: t.email || 'Cliente', tipo: t.tipo, titulo: t.titulo, texto: t.mensagem || '', nota: t.nota, situacao: t.atendido_em ? 'concluida' : 'nova', em: t.created_at })),
+    chamados: lidos.filter((t) => !t.tipo && !t.atendido_em).slice(0, 100).map((t) => ({ id: String(t.id), cliente: t.email || 'Cliente', assunto: t.titulo, prioridade: 'normal', em: t.created_at, esperaResposta: true })),
+    /* o programa só guarda o último acesso de cada conta, sem aparelho nem rede */
+    acessos: usuarios.filter((u) => u.last_sign_in_at).sort((a, b) => Date.parse(b.last_sign_in_at) - Date.parse(a.last_sign_in_at)).slice(0, 100).map((u) => ({ id: u.id, email: u.email || '', rede: '', aparelho: '', evento: 'login', em: u.last_sign_in_at })),
+    pendencias,
+  };
+}
+
+/* ordens aceitas. Seguem as mesmas regras dos botões do painel e ficam em Atividades. */
+function acoesCentral(sb) {
+  const licenca = async (alvo) => {
+    const id = (/^licenca:([0-9a-zA-Z-]{1,40})$/.exec(String(alvo || '')) || [])[1];
+    const l = id ? (await sbOk(sb('/licenses?select=id,chave,status,user_id,order_id&id=eq.' + id)))[0] : null;
+    if (!l) throw new CentralErro('Licença não encontrada no Fine Gestor.', 404);
+    return l;
+  };
+  /* só muda se a situação ainda for a que foi lida */
+  const mudar = async (l, status, kind, detail) => {
+    const r = await sbOk(sb('/licenses?select=id&id=eq.' + l.id + '&status=eq.' + l.status, 'PATCH', { status }, 'return=representation'));
+    if (!r.length) throw new CentralErro('A licença mudou agora há pouco. Atualize a Central e tente de novo.', 409);
+    const ev = await sb('/events', 'POST', { order_id: l.order_id || null, license_id: l.id, kind, detail: detail.slice(0, 300) }, 'return=minimal').catch(() => null);
+    if (!ev || !ev.ok) console.log('ERRO: ação da Central não registrada em Atividades', kind);
+  };
+  return {
+    bloquear: async (d, c) => {
+      const l = await licenca(d.alvo), motivo = String(d.motivo || '').trim();
+      if (l.status === 'cancelada') throw new CentralErro('Esta licença já está desativada.', 409);
+      await mudar(l, 'cancelada', 'desativada', 'pela Central (' + c.operador.replace('central:', '') + ')' + (motivo ? ' · ' + motivo : ''));
+      return 'Licença desativada. O acesso é bloqueado na próxima verificação online do cliente.';
+    },
+    ativar: async (d, c) => {
+      const l = await licenca(d.alvo);
+      if (l.status !== 'cancelada') throw new CentralErro('Esta licença já está liberada.', 409);
+      const o = l.order_id ? (await sbOk(sb('/orders?select=status&id=eq.' + encodeURIComponent(l.order_id))))[0] : null;
+      if (o && o.status === 'reembolsado') throw new CentralErro('Esta venda foi reembolsada, então a licença não pode ser reativada.', 409);
+      await mudar(l, l.user_id ? 'ativa' : 'disponivel', 'reativada', 'pela Central (' + c.operador.replace('central:', '') + ')');
+      return l.user_id ? 'Licença reativada.' : 'Licença liberada. O cliente ainda precisa digitar a chave.';
+    },
+    sugestao: async (d) => {
+      if (d.situacao !== 'concluida') throw new CentralErro('No Fine Gestor, avaliações e sugestões só podem ser marcadas como Concluída.');
+      if (!/^[0-9a-zA-Z-]{1,40}$/.test(String(d.alvo || ''))) throw new CentralErro('Item não encontrado.', 404);
+      const r = await sbOk(sb('/support_tickets?select=id&id=eq.' + d.alvo, 'PATCH', { atendido_em: new Date().toISOString() }, 'return=representation'));
+      if (!r.length) throw new CentralErro('Item não encontrado.', 404);
+      return 'Marcada como concluída.';
+    },
+  };
+}
+function conexaoCentral(env) {
+  const sb = sbClient(env);
+  if (!sb) throw new CentralErro('Supabase não configurado no servidor.', 503);
+  return criarConexaoCentral({
+    programa: { id: 'financas', nome: 'Fine Gestor', cor: '#0a7150' },
+    armazem: armazemCentral(sb),
+    segredo: String(env.SUPABASE_SERVICE_KEY).trim(),   /* só cifra a chave guardada; se trocar esta chave, conecte de novo */
+    retrato: () => retratoCentral(env, sb),
+    acoes: acoesCentral(sb),
+  });
+}
+/* tela Central PJM do painel: ver a situação, gerar o código e desligar. Só para administrador. */
+async function handleAdminCentral(req, env, json, origem) {
+  try {
+    const con = conexaoCentral(env);
+    const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    if (!jwt) return json({ error: 'login' }, 401);
+    /* quem é administrador é decidido pelo banco (is_admin), com o login de quem chamou */
+    const r = await fetch(String(env.SUPABASE_URL).trim().replace(/\/+$/, '') + '/rest/v1/rpc/is_admin', { method: 'POST', body: '{}', headers: { apikey: String(env.SUPABASE_SERVICE_KEY).trim(), Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' } });
+    if (r.status === 401) return json({ error: 'login' }, 401);
+    if (!r.ok) throw new Error('is_admin HTTP ' + r.status);
+    if ((await r.json()) !== true) return json({ error: 'Esta conta não é de administrador.' }, 403);
+    if (req.method === 'GET') return json(await con.situacao());
+    if (req.method === 'POST') return json(await con.gerarCodigo(origem + '/api/central'));
+    if (req.method === 'DELETE') { await con.desligar(); return json({ ok: true }); }
+    return json({ error: 'Método não aceito.' }, 405);
+  } catch (e) {
+    if (e instanceof CentralErro) return json({ error: e.message }, e.status);
+    throw e;
   }
 }
