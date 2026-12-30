@@ -1,6 +1,28 @@
 -- Fine Gestor: aba Suporte do painel e respostas dentro do programa.
 -- Supabase → SQL Editor → New query → cole tudo → Run. Pode rodar mais de uma vez. Não apaga nada.
 -- Substitui o arquivo antigo supabase-suporte-admin.sql (já inclui tudo o que ele fazia).
+
+-- 1) confere se este é o projeto do Fine Gestor; se não for, para aqui sem mudar nada
+do $$ begin
+  if to_regclass('public.licenses') is null or to_regprocedure('public.is_admin()') is null then
+    raise exception 'PROJETO ERRADO: este banco não é o do Fine Gestor. Troque de projeto no alto da tela do Supabase (o certo tem o código iqwykbjsidflmidbgvhz) e rode de novo. Nada foi alterado.';
+  end if;
+end $$;
+
+-- 2) cria a tabela dos chamados, se ainda não existir
+create table if not exists public.support_tickets (
+  id bigint generated always as identity primary key,
+  ref text not null,
+  user_id uuid references auth.users (id) on delete cascade,
+  email text,
+  assunto text not null,
+  mensagem text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists support_tickets_user_idx on public.support_tickets (user_id, created_at desc);
+revoke all on public.support_tickets from anon;
+
+-- 3) respostas e regras de acesso
 alter table public.support_tickets add column if not exists atendido_em timestamptz;
 alter table public.support_tickets add column if not exists respostas jsonb not null default '[]'::jsonb;
 alter table public.support_tickets enable row level security;
