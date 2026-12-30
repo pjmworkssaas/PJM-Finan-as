@@ -8,6 +8,7 @@
    Alertas dos clientes: TG_BOT_TOKEN (secret, bot dos clientes) · TG_BOT_SECRET (secret, senha do webhook do bot) · cron a cada 15 min
    Chave automática: SUPABASE_URL · SUPABASE_SERVICE_KEY (secret) · APP_URL (endereço do programa)
    Central PJM (administrador principal): não precisa de variável nova; crie as tabelas com o arquivo central.sql
+   Respostas do suporte pelo painel: rode o arquivo suporte.sql no Supabase (também usa TG_BOT_TOKEN e APP_URL)
    Opcional: um KV chamado SEEN, para não repetir o aviso da mesma venda.
    No painel do Asaas: Integrações → Webhooks → URL = https://SEU-WORKER/webhook/asaas, com o token acima, envio sequencial, eventos de cobranças.
    No painel do Mercado Pago: Webhooks → Configurar notificações → URL = https://SEU-WORKER/webhook, evento "Order (Mercado Pago)". */
@@ -52,6 +53,8 @@ export default {
       if (url.pathname === '/admin/central') return await handleAdminCentral(req, env, json, url.origin);
       /* chamados de suporte abertos dentro do programa */
       if (url.pathname === '/suporte' && req.method === 'POST') return handleSuporte(req, env, json);
+      /* respostas do suporte, escritas no painel do administrador */
+      if (url.pathname === '/admin/suporte') return await handleAdminSuporte(req, env, json);
       /* bot dos clientes: o Telegram avisa aqui quando alguém fala com o bot */
       if (url.pathname === '/tg' && req.method === 'POST') return handleTg(req, env, json);
       /* 3) o Asaas avisa aqui (com a senha do webhook); conferimos na API antes de liberar */
@@ -422,9 +425,10 @@ async function handleSuporte(req, env, json) {
   const ref = Array.from(crypto.getRandomValues(new Uint8Array(3)), (x) => x.toString(16).padStart(2, '0')).join('').toUpperCase();
   const tk = String(env.TG_TOKEN || '').trim(), chat = String(env.TG_CHAT || '').trim(), topic = Number(String(env.TG_TOPIC_SUPORTE || '').trim()) || 0;
   if (!tk || !chat) return json({ error: 'indisponivel' }, 503);
-  const wa = zap ? 'https://wa.me/' + zap + '?text=' + enc('Olá' + (nome ? ', ' + nome.split(' ')[0] : '') + '! Sobre o seu chamado #' + ref + ' (' + assunto + '):') : '';
+  const wa = zap ? 'https://wa.me/' + (zap.length === 10 || zap.length === 11 ? '55' : '') + zap + '?text=' + enc('Olá' + (nome ? ', ' + nome.split(' ')[0] : '') + '! Sobre o seu chamado #' + ref + ' (' + assunto + '):') : '';
+  const app = String(env.APP_URL || '').trim(), painel = /^https:\/\//.test(app) ? app.replace(/\/*$/, '/') + 'admin.html#suporte' : '';
   const msgEsc = esc(mensagem).slice(0, 2500).replace(/&[a-z]*$/, '') + (esc(mensagem).length > 2500 ? '…' : '');
-  const html = '🔵 <b>Novo chamado #' + ref + '</b>\n\n<b>Assunto:</b> ' + esc(assunto) + '\n<b>Mensagem:</b>\n' + msgEsc + '\n\n<b>Cliente:</b> ' + esc(nome || '-') + '\n<b>E-mail:</b> ' + esc(user.email || '-') + (dono ? ' (convidado da família)' : '') + '\n<b>WhatsApp:</b> ' + esc(zap || '-') + '\n<b>Chave:</b> <code>' + esc(lic.chave) + '</code>' + (wa ? '\n\n<a href="' + wa + '">📲 Responder pelo WhatsApp</a>' : '');
+  const html = '🔵 <b>Novo chamado #' + ref + '</b>\n\n<b>Assunto:</b> ' + esc(assunto) + '\n<b>Mensagem:</b>\n' + msgEsc + '\n\n<b>Cliente:</b> ' + esc(nome || '-') + '\n<b>E-mail:</b> ' + esc(user.email || '-') + (dono ? ' (convidado da família)' : '') + '\n<b>WhatsApp:</b> ' + esc(zap || '-') + '\n<b>Chave:</b> <code>' + esc(lic.chave) + '</code>' + (painel || wa ? '\n' : '') + (painel ? '\n<a href="' + esc(painel) + '">💬 Responder pelo painel</a>' : '') + (wa ? '\n<a href="' + wa + '">📲 Responder pelo WhatsApp</a>' : '');
   const plain = '🔵 Novo chamado #' + ref + '\n\nAssunto: ' + assunto + '\nMensagem:\n' + mensagem.slice(0, 2500) + '\n\nCliente: ' + (nome || '-') + '\nE-mail: ' + (user.email || '-') + (dono ? ' (convidado da família)' : '') + '\nWhatsApp: ' + (zap || '-') + '\nChave: ' + lic.chave;
   const send = (extra, withTopic = true) => fetch('https://api.telegram.org/bot' + tk + '/sendMessage', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -439,6 +443,60 @@ async function handleSuporte(req, env, json) {
   const ins = await sb('/support_tickets', 'POST', { ref, user_id: user.id, email: user.email || null, assunto, mensagem }, 'return=minimal');
   if (!ins.ok) console.log('suporte: não guardou o chamado, HTTP', ins.status);
   return json({ ok: true, id: ref });
+}
+
+/* só administrador passa: quem decide é o banco (is_admin), com o login de quem chamou. Devolve a recusa ou null. */
+async function recusaAdmin(req, env, json) {
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (!jwt) return json({ error: 'login' }, 401);
+  const r = await fetch(String(env.SUPABASE_URL).trim().replace(/\/+$/, '') + '/rest/v1/rpc/is_admin', { method: 'POST', body: '{}', headers: { apikey: String(env.SUPABASE_SERVICE_KEY).trim(), Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' } });
+  if (r.status === 401) return json({ error: 'login' }, 401);
+  if (!r.ok) throw new Error('is_admin HTTP ' + r.status);
+  return (await r.json()) === true ? null : json({ error: 'Esta conta não é de administrador.' }, 403);
+}
+
+/* GET: contas que recebem mensagens do bot. POST { id, canal, texto }: guarda a resposta no chamado, onde o cliente a lê.
+   Telegram: o bot dos clientes envia daqui. WhatsApp e e-mail: o painel abre o aplicativo com o texto pronto. */
+async function handleAdminSuporte(req, env, json) {
+  const sb = sbClient(env);
+  if (!sb) return json({ error: 'Supabase não configurado no servidor.' }, 503);
+  const nao = await recusaAdmin(req, env, json);
+  if (nao) return nao;
+  const token = String(env.TG_BOT_TOKEN || '').trim();
+  if (req.method === 'GET') {
+    const r = token ? await sb('/alert_prefs?select=user_id&' + CONECTADOS + '&limit=1000') : null;
+    if (r && !r.ok) throw new Error('alert_prefs HTTP ' + r.status);
+    return json({ telegram: r ? (await r.json()).map((x) => x.user_id) : [] });
+  }
+  if (req.method !== 'POST') return json({ error: 'Método não aceito.' }, 405);
+  let b; try { b = await req.json(); } catch (e) { b = null; }
+  const id = String((b && b.id) || ''), canal = String((b && b.canal) || ''), texto = String((b && b.texto) || '').trim();
+  if (!/^[0-9a-zA-Z-]{1,40}$/.test(id) || !['app', 'telegram', 'whatsapp', 'email'].includes(canal)) return json({ error: 'Pedido inválido.' }, 400);
+  if (!texto || texto.length > 2000) return json({ error: 'Escreva a resposta, com até 2.000 letras.' }, 400);
+  const tr = await sb('/support_tickets?select=ref,user_id,assunto,respostas&id=eq.' + id);
+  if (!tr.ok) {
+    const e = await tr.json().catch(() => ({}));
+    if (e.code === '42703') return json({ error: 'Falta rodar o arquivo suporte.sql no Supabase.' }, 409);   /* coluna não existe */
+    throw new Error('support_tickets HTTP ' + tr.status);
+  }
+  const t = (await tr.json())[0];
+  if (!t) return json({ error: 'Chamado não encontrado.' }, 404);
+  if (canal === 'telegram') {
+    const pr = token && t.user_id ? await sb('/alert_prefs?select=chat_id&' + CONECTADOS + '&user_id=eq.' + t.user_id + '&limit=1') : null;
+    const p = pr && pr.ok ? (await pr.json())[0] : null;
+    if (!p) return json({ error: 'Este cliente não conectou o Telegram.' }, 409);
+    const titulo = lerChamado(t).titulo;
+    const st = await tgSend(token, p.chat_id, '💬 <b>Resposta do suporte — Fine Gestor</b>\nChamado #' + esc(t.ref) + ': ' + esc(titulo) + '\n\n' + esc(texto) + '\n\n<i>Este robô não lê respostas. Para falar com a gente, abra Suporte no programa.</i>');
+    if (st !== 200) { console.log('resposta do suporte: Telegram HTTP', st); return json({ error: st === 403 ? 'O cliente bloqueou o robô no Telegram.' : 'O Telegram não aceitou a mensagem.' }, 502); }
+  }
+  const agora = new Date().toISOString();
+  const resposta = { id: crypto.randomUUID(), canal, texto, em: agora };
+  const up = await sb('/support_tickets?select=id&id=eq.' + id, 'PATCH', { respostas: [...(Array.isArray(t.respostas) ? t.respostas : []), resposta], atendido_em: agora }, 'return=representation').catch(() => null);
+  if (!up || !up.ok || !(await up.json()).length) {
+    console.log('ERRO: resposta do suporte não guardada, HTTP', up && up.status);
+    return json({ error: canal === 'telegram' ? 'A mensagem saiu no Telegram, mas não ficou guardada no chamado.' : 'A resposta não foi guardada. Tente de novo.' }, 502);
+  }
+  return json({ ok: true, resposta });
 }
 
 async function notify(id, env) {
@@ -875,13 +933,8 @@ function conexaoCentral(env) {
 async function handleAdminCentral(req, env, json, origem) {
   try {
     const con = conexaoCentral(env);
-    const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
-    if (!jwt) return json({ error: 'login' }, 401);
-    /* quem é administrador é decidido pelo banco (is_admin), com o login de quem chamou */
-    const r = await fetch(String(env.SUPABASE_URL).trim().replace(/\/+$/, '') + '/rest/v1/rpc/is_admin', { method: 'POST', body: '{}', headers: { apikey: String(env.SUPABASE_SERVICE_KEY).trim(), Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' } });
-    if (r.status === 401) return json({ error: 'login' }, 401);
-    if (!r.ok) throw new Error('is_admin HTTP ' + r.status);
-    if ((await r.json()) !== true) return json({ error: 'Esta conta não é de administrador.' }, 403);
+    const nao = await recusaAdmin(req, env, json);
+    if (nao) return nao;
     if (req.method === 'GET') return json(await con.situacao());
     if (req.method === 'POST') return json(await con.gerarCodigo(origem + '/api/central'));
     if (req.method === 'DELETE') { await con.desligar(); return json({ ok: true }); }

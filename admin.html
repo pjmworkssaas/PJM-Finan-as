@@ -142,6 +142,9 @@ td small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywher
 .kv{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}.kv:first-of-type{border-top:0}.kv span:first-child{color:var(--muted);flex:none}.kv span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}
 input,select,textarea{width:100%;min-height:42px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
 textarea{min-height:84px;resize:vertical}
+.tkm{white-space:pre-wrap;overflow-wrap:anywhere}
+.tk+.tk{margin-top:14px}
+.tkr{border-left:3px solid var(--brand);background:var(--bg);border-radius:4px 10px 10px 4px;padding:8px 12px;margin-top:10px}.tkr small{color:var(--muted)}
 label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:12px 0 4px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .err{color:var(--red);font-size:13px;min-height:19px;margin-top:8px}
@@ -284,11 +287,13 @@ function tudo(path){
     out=out.concat(r.json||[]);return (r.json||[]).length===1000?parte():out;});})();
 }
 function load(){
-  var tkErro=0;
+  var tkErro=0,tkSql=false,TK='/rest/v1/support_tickets?select=id,ref,user_id,email,assunto,mensagem,created_at,atendido_em',ord='&order=created_at.desc,id.desc';
   return Promise.all([tudo('/rest/v1/orders?select=*&order=created_at.desc,id.desc'),tudo('/rest/v1/licenses?select=*&order=created_at.desc,id.desc'),tudo('/rest/v1/events?select=*&order=at.desc'),tudo('/rest/v1/admin_notes?select=*&order=data.asc,id.asc'),
     api('/rest/v1/rpc/admin_users',{method:'POST',body:'{}'}).then(function(r){return r.ok?(r.json||[]):[];}),
-    tudo('/rest/v1/support_tickets?select=id,ref,user_id,email,assunto,mensagem,created_at,atendido_em&order=created_at.desc,id.desc').catch(function(e){if(e==='login')throw e;tkErro=e.http||1;return [];})
-  ]).then(function(a){D={orders:a[0],licenses:a[1],events:a[2],notes:a[3],users:a[4],tickets:a[5],tkErro:tkErro};ROWS=buildRows(D);CARGA=new Date();});
+    tudo(TK+',respostas'+ord).catch(function(e){if(e.http!==400)throw e;tkSql=true;return tudo(TK+ord);})   /* sem a coluna das respostas, mostra só os chamados */
+      .catch(function(e){if(e==='login')throw e;tkErro=e.http||1;return [];}),
+    admSup('GET').then(function(j){return j.telegram;},function(){return null;})   /* quem conectou o Telegram; null = não deu para saber */
+  ]).then(function(a){D={orders:a[0],licenses:a[1],events:a[2],notes:a[3],users:a[4],tickets:a[5],tkErro:tkErro,tkSql:tkSql,tg:a[6]};ROWS=buildRows(D);CARGA=new Date();});
 }
 function logEv(oid,kind,detail,lid){return api('/rest/v1/events',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({order_id:oid||null,license_id:lid||null,kind:kind,detail:detail||''})});}
 function patch(table,id,body){return api('/rest/v1/'+table+'?select=id&id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);if(!r.json||!r.json.length)throw new Error('o banco não alterou nada');});}
@@ -429,15 +434,40 @@ function vNotas(){
 function vSuporte(){
   if(D.tkErro){
     if(D.tkErro===1||D.tkErro>=500)return '<div class="c">'+vazio('Não foi possível carregar os chamados','Toque em atualizar para tentar de novo.')+'</div>';
-    return '<div class="c">'+vazio('Falta um passo no banco','Rode o arquivo <b style="display:inline;font-size:inherit">supabase-suporte-admin.sql</b> no Supabase e toque em atualizar. Até lá, os chamados continuam chegando no Telegram.')+'</div>';
+    return '<div class="c">'+vazio('Falta um passo no banco','Rode o arquivo <b style="display:inline;font-size:inherit">suporte.sql</b> no Supabase e toque em atualizar. Até lá, os chamados continuam chegando no Telegram.')+'</div>';
   }
   var T=D.tickets,ab=tkAbertos(),sug=T.filter(function(t){return tkTipo(t)==='sugestao';}),notas=T.map(tkNota).filter(Boolean),med=notas.length?notas.reduce(function(a,b){return a+b;},0)/notas.length:0;
   var F={abertos:ab,atendidos:T.filter(function(t){return tkTipo(t)==='chamado'&&t.atendido_em;}),sugestoes:sug,avaliacoes:T.filter(function(t){return tkTipo(t)==='avaliacao';})},list=F[S.tk];
   var h='<div class="kpis">'+kpi('Chamados abertos',ab.length,ab.length?'O mais antigo é de '+br(dkey(ab[ab.length-1].created_at)):'Ninguém esperando')+kpi('Atendidos',F.atendidos.length)+kpi('Nota do programa',notas.length?med.toLocaleString('pt-BR',{maximumFractionDigits:1})+' de 5':'—',notas.length?plural(notas.length,'avaliação','avaliações'):'Sem avaliações ainda')+kpi('Sugestões',sug.length)+'</div>';
   h+='<div style="margin:14px 0">'+chips([['abertos','Abertos ('+ab.length+')'],['atendidos','Atendidos'],['sugestoes','Sugestões ('+sug.length+')'],['avaliacoes','Avaliações ('+F.avaliacoes.length+')']],S.tk,'tkf',1)+'</div>';
-  return h+(list.length?list.slice(0,100).map(function(t){var cli=clienteDe(t),i=cli?ROWS.indexOf(cli):-1,ch=tkTipo(t)==='chamado',txt='Olá'+(cli&&cli.nome!=='—'?', '+cli.nome.split(' ')[0]:'')+'! Sobre o seu chamado #'+t.ref+' ('+tkAssunto(t)+'):';
-    return '<article class="c"><div class="ch2" style="margin-bottom:4px"><h2 style="overflow-wrap:anywhere;min-width:0">'+esc(tkAssunto(t))+'</h2><span class="mut sm num">#'+esc(t.ref)+' · '+fdate(t.created_at)+'</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(t.mensagem)+'</p><p class="mut sm" style="margin-top:6px;overflow-wrap:anywhere">'+esc((cli?cli.nome+' · ':'')+(t.email||''))+'</p><div class="acts">'+
-      (ch&&!t.atendido_em?btn('Marcar como atendido','tkok',t.id,'s p'):'')+(cli&&zap(cli)?wbtn('Responder no WhatsApp',waUrl(cli,txt),'s'):'')+(t.email?wbtn('Responder por e-mail','mailto:'+encodeURIComponent(t.email)+'?subject='+encodeURIComponent('Fine Gestor: chamado #'+t.ref)+'&body='+encodeURIComponent(txt+'\n\n'),'s'):'')+(i>=0?btn('Ver cliente','detail',i,'s'):'')+(ch&&t.atendido_em?btn('Reabrir','tkabre',t.id,'s'):'')+'</div></article>';}).join(''):'<div class="c">'+vazio(S.tk==='abertos'?'Nenhum chamado aberto':'Nada por aqui ainda')+'</div>');
+  if(D.tkSql)h+='<div class="note">Para responder por aqui falta um passo no banco. Rode o arquivo <b>suporte.sql</b> no Supabase e toque em atualizar.</div>';
+  return h+(list.length?list.slice(0,100).map(tkCard).join(''):'<div class="c">'+vazio(S.tk==='abertos'?'Nenhum chamado aberto':'Nada por aqui ainda')+'</div>');
+}
+var CANAL={app:'pelo programa',telegram:'pelo Telegram',whatsapp:'pelo WhatsApp',email:'por e-mail'},RASC={},RESP_ON=false;   /* RASC: o que está sendo escrito em cada chamado */
+function tkCard(t){
+  var cli=clienteDe(t),i=cli?ROWS.indexOf(cli):-1,tipo=tkTipo(t),ch=tipo==='chamado',id=esc(t.id),rs=t.respostas||[],pode=tipo!=='avaliacao'&&!D.tkSql,campo=pode&&((ch&&!t.atendido_em)||S.resp===String(t.id));
+  var semTg=D.tg&&D.tg.indexOf(t.user_id)<0;
+  return '<article class="c tk"><div class="ch2" style="margin-bottom:4px"><h2 style="overflow-wrap:anywhere;min-width:0">'+esc(tkAssunto(t))+'</h2><span class="mut sm num">#'+esc(t.ref)+' · '+fdate(t.created_at)+'</span></div><p class="tkm">'+esc(t.mensagem)+'</p><p class="mut sm" style="margin-top:6px;overflow-wrap:anywhere">'+esc((cli?cli.nome+' · ':'')+(t.email||''))+'</p>'+
+    rs.map(function(r){return '<div class="tkr"><small>Você respondeu '+(CANAL[r.canal]||'')+' · '+fdate(r.em)+'</small><p class="tkm">'+esc(r.texto)+'</p></div>';}).join('')+
+    (campo?'<label for="rs-'+id+'">Sua resposta</label><textarea id="rs-'+id+'" data-r="'+id+'" maxlength="2000" rows="4" placeholder="Escreva aqui e escolha por onde enviar">'+esc(RASC[t.id]||'')+'</textarea><div class="acts tkenv">'+
+      btn('Enviar pelo programa','respapp',t.id,'s p')+(cli&&zap(cli)?btn('WhatsApp','respwhatsapp',t.id,'s'):'')+(semTg?'':btn('Telegram','resptelegram',t.id,'s'))+(t.email?btn('E-mail','respemail',t.id,'s'):'')+
+      '</div><p class="mut sm" style="margin-top:8px">Por qualquer opção, o cliente também vê a resposta na aba Suporte do programa.'+(semTg?' Ele não conectou o Telegram.':'')+(cli&&zap(cli)?'':' Não há WhatsApp no cadastro.')+'</p>':'')+
+    '<div class="acts">'+(pode&&!campo?btn(rs.length?'Responder de novo':'Responder','respabre',t.id,'s'+(rs.length?'':' p')):'')+(ch&&!t.atendido_em?btn('Marcar como atendido','tkok',t.id,'s'):'')+(i>=0?btn('Ver cliente','detail',i,'s'):'')+(ch&&t.atendido_em?btn('Reabrir','tkabre',t.id,'s'):'')+'</div></article>';
+}
+function admSup(metodo,corpo){return tok().then(function(t){
+  if(!CFG.api)throw new Error('falta o endereço do servidor no config.js');
+  return fetch(CFG.api+'/admin/suporte',{method:metodo,cache:'no-store',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:corpo?JSON.stringify(corpo):undefined}).catch(function(){throw new Error('o servidor não respondeu');});}).then(function(r){
+  return r.json().catch(function(){return {};}).then(function(j){if(r.status===401)return Promise.reject('login');if(r.status===404&&!j.ok&&j.error==='não encontrado')throw new Error('o servidor (worker.js) ainda não foi atualizado');if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j;});});}
+function responder(id,canal){
+  var t=D.tickets.filter(function(x){return String(x.id)===id;})[0],texto=(RASC[id]||'').trim();if(!t||RESP_ON)return;
+  if(!texto){var c=document.getElementById('rs-'+id);if(c)c.focus();return toast('Escreva a resposta antes de enviar.',true);}
+  var cli=clienteDe(t),msg='Olá'+(cli&&cli.nome!=='—'?', '+cli.nome.split(' ')[0]:'')+'! Sobre o seu chamado #'+t.ref+' ('+tkAssunto(t)+'):\n\n'+texto;
+  /* abre já no toque: depois de esperar o servidor, o navegador bloquearia a janela */
+  if(canal==='whatsapp')window.open(waUrl(cli,msg),'_blank','noopener');
+  if(canal==='email'){var a=document.createElement('a');a.href='mailto:'+encodeURIComponent(t.email)+'?subject='+encodeURIComponent('Fine Gestor: chamado #'+t.ref)+'&body='+encodeURIComponent(msg.replace(/\n/g,'\r\n'));a.click();}
+  RESP_ON=true;
+  return admSup('POST',{id:id,canal:canal,texto:texto}).then(function(){delete RASC[id];S.resp='';return done(canal==='whatsapp'||canal==='email'?'Resposta guardada. Conclua o envio no '+(canal==='email'?'e-mail':'WhatsApp'):'Resposta enviada '+CANAL[canal]);})
+    .then(function(){RESP_ON=false;},function(e){RESP_ON=false;throw e;});
 }
 function clienteDe(t){return ROWS.filter(function(r){return r.l&&r.l.user_id&&r.l.user_id===t.user_id;})[0]||null;}
 function vCal(){
@@ -561,7 +591,7 @@ function ir(t){S.tab=t;document.body.classList.remove('menu-open');if(location.h
 var A={
   menu:function(){document.body.classList.toggle('menu-open');},
   theme:function(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('fg-theme',t);}catch(e){}render();},
-  logout:function(){setSess(null);CEN={st:null,cod:null,erro:'',indo:false};D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],tkErro:0};ROWS=[];loginView();},
+  logout:function(){setSess(null);RASC={};S.resp='';CEN={st:null,cod:null,erro:'',indo:false};D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],tkErro:0};ROWS=[];loginView();},
   reload:function(){CEN.st=null;CEN.erro='';return done('Dados atualizados');},
   cenver:function(){return cenLer().then(render);},
   cengera:function(){return cen('POST').then(function(j){CEN.cod=j;return cenLer();}).then(render);},
@@ -583,6 +613,11 @@ var A={
   detail:function(v){detail(Number(v));},
   close:function(){closeM();},
   copy:function(v){return copiar(v,'Chave copiada');},
+  respabre:function(v){S.resp=v;render();var c=document.getElementById('rs-'+v);if(c)c.focus();},
+  respapp:function(v){return responder(v,'app');},
+  resptelegram:function(v){return responder(v,'telegram');},
+  respwhatsapp:function(v){return responder(v,'whatsapp');},
+  respemail:function(v){return responder(v,'email');},
   tkok:function(v){return patch('support_tickets',v,{atendido_em:new Date().toISOString()}).then(function(){return done('Chamado atendido');});},
   tkabre:function(v){return patch('support_tickets',v,{atendido_em:null}).then(function(){return done('Chamado reaberto');});},
   crialic:function(v){var r=ROWS[v],k=newKey();
@@ -650,7 +685,7 @@ document.addEventListener('submit',function(e){
       if(a.json!==true)return loginView('Esta conta não tem acesso de administrador.',em);
       setSess(r.json,em);return boot();});}).catch(function(){loginView('Sem conexão.',em);});
 });
-document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos);}});
+document.addEventListener('input',function(e){if(e.target.dataset.r)RASC[e.target.dataset.r]=e.target.value;if(e.target.id==='q'){S.q=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos);}});
 document.addEventListener('keydown',function(e){
   var os=document.querySelectorAll('.ov'),o=os[os.length-1];
   if(e.key==='Escape'){if(o)closeM();else document.body.classList.remove('menu-open');}
@@ -661,7 +696,7 @@ function dica(e){var b=e.target.closest&&e.target.closest('[data-tip]');if(!b){t
 addEventListener('scroll',function(){tip.style.display='none';},{passive:true});
 addEventListener('popstate',function(){if(!CARGA||!sess())return;var t=location.hash.slice(1);S.tab=VIEW[t]?t:'geral';closeM(true);render();});
 /* ao voltar para a aba depois de 2 minutos, busca os dados de novo sem atrapalhar quem está digitando */
-document.addEventListener('visibilitychange',function(){if(document.hidden||!CARGA||!sess()||Date.now()-CARGA<12e4||document.querySelector('.ov'))return;load().then(function(){if(!document.querySelector('.ov')&&sess())render();}).catch(function(e){if(e==='login')erro(e);});});
+document.addEventListener('visibilitychange',function(){if(document.hidden||!CARGA||!sess()||Date.now()-CARGA<12e4||document.querySelector('.ov')||RESP_ON)return;load().then(function(){var f=document.activeElement;if(!document.querySelector('.ov')&&sess()&&!(f&&f.dataset.r))render();}).catch(function(e){if(e==='login')erro(e);});});
 function boot(){
   if(!CFG.url||!CFG.key||CFG.key.indexOf('COLE')===0){root.innerHTML='<div class="login"><div class="box"><h1>Configuração pendente</h1><p class="mut">Preencha o arquivo config.js.</p></div></div>';return Promise.resolve();}
   if(!sess()){loginView();return Promise.resolve();}
