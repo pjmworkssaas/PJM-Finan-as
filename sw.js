@@ -1,5 +1,5 @@
 /* Fine Gestor — uso offline. Troque a versão abaixo a cada atualização do index.html. */
-var CACHE='fine-gestor-v26';
+var CACHE='fine-gestor-v27';
 /* './' é o próprio index.html; no Cloudflare, pedir 'index.html' vira redirecionamento e não abriria sem internet */
 var FILES=['./','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
