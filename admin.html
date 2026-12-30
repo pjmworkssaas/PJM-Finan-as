@@ -144,6 +144,7 @@ input,select,textarea{width:100%;min-height:42px;background:var(--bg);border:1px
 textarea{min-height:84px;resize:vertical}
 .tkm{white-space:pre-wrap;overflow-wrap:anywhere}
 .tk+.tk{margin-top:14px}
+.rgs{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:420px}
 .tkr{border-left:3px solid var(--brand);background:var(--bg);border-radius:4px 10px 10px 4px;padding:8px 12px;margin-top:10px}.tkr small{color:var(--muted)}
 label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:12px 0 4px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
@@ -277,8 +278,8 @@ function tok(){var s=sess();if(!s)return Promise.reject('login');if(Date.now()<s
 function api(path,opt){return tok().then(function(t){return raw(path,opt,t);});}
 
 var HOJE=function(){return dkey(new Date());};
-var D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],tkErro:0},ROWS=[],CARGA=null;
-var S={tab:'geral',f:'todos',q:'',ym:HOJE().slice(0,7),nm:HOJE().slice(0,7),nf:'pendente',per:'mes',tk:'abertos',at:'todas',atn:60};
+var D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],regs:[],tkErro:0},ROWS=[],CARGA=null;
+var S={tab:'geral',f:'todos',q:'',ym:HOJE().slice(0,7),nm:HOJE().slice(0,7),nf:'pendente',per:'mes',tk:'abertos',tq:'',rg:'todos',at:'todas',atn:60};
 /* o Supabase devolve no máximo 1000 linhas por vez: busca em partes para os totais não ficarem errados */
 function tudo(path){
   var out=[];
@@ -287,13 +288,14 @@ function tudo(path){
     out=out.concat(r.json||[]);return (r.json||[]).length===1000?parte():out;});})();
 }
 function load(){
-  var tkErro=0,tkSql=false,TK='/rest/v1/support_tickets?select=id,ref,user_id,email,assunto,mensagem,created_at,atendido_em',ord='&order=created_at.desc,id.desc';
+  var tkErro=0,tkSql=false,rgSql=false,TK='/rest/v1/support_tickets?select=id,ref,user_id,email,assunto,mensagem,created_at,atendido_em',ord='&order=created_at.desc,id.desc';
   return Promise.all([tudo('/rest/v1/orders?select=*&order=created_at.desc,id.desc'),tudo('/rest/v1/licenses?select=*&order=created_at.desc,id.desc'),tudo('/rest/v1/events?select=*&order=at.desc'),tudo('/rest/v1/admin_notes?select=*&order=data.asc,id.asc'),
     api('/rest/v1/rpc/admin_users',{method:'POST',body:'{}'}).then(function(r){return r.ok?(r.json||[]):[];}),
     tudo(TK+',respostas'+ord).catch(function(e){if(e.http!==400)throw e;tkSql=true;return tudo(TK+ord);})   /* sem a coluna das respostas, mostra só os chamados */
       .catch(function(e){if(e==='login')throw e;tkErro=e.http||1;return [];}),
-    admSup('GET').then(function(j){return j.telegram;},function(){return null;})   /* quem conectou o Telegram; null = não deu para saber */
-  ]).then(function(a){D={orders:a[0],licenses:a[1],events:a[2],notes:a[3],users:a[4],tickets:a[5],tkErro:tkErro,tkSql:tkSql,tg:a[6]};ROWS=buildRows(D);CARGA=new Date();});
+    admSup('GET').then(function(j){return j.telegram;},function(){return null;}),   /* quem conectou o Telegram; null = não deu para saber */
+    tudo('/rest/v1/support_registros?select=*&order=id.asc').catch(function(e){if(e==='login')throw e;rgSql=true;return [];})   /* sem a tabela, o painel avisa */
+  ]).then(function(a){D={orders:a[0],licenses:a[1],events:a[2],notes:a[3],users:a[4],tickets:a[5],tkErro:tkErro,tkSql:tkSql,tg:a[6],regs:a[7],rgSql:rgSql};ROWS=buildRows(D);CARGA=new Date();});
 }
 function logEv(oid,kind,detail,lid){return api('/rest/v1/events',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({order_id:oid||null,license_id:lid||null,kind:kind,detail:detail||''})});}
 function patch(table,id,body){return api('/rest/v1/'+table+'?select=id&id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);if(!r.json||!r.json.length)throw new Error('o banco não alterou nada');});}
@@ -438,21 +440,63 @@ function vSuporte(){
   }
   var T=D.tickets,ab=tkAbertos(),sug=T.filter(function(t){return tkTipo(t)==='sugestao';}),notas=T.map(tkNota).filter(Boolean),med=notas.length?notas.reduce(function(a,b){return a+b;},0)/notas.length:0;
   var F={abertos:ab,atendidos:T.filter(function(t){return tkTipo(t)==='chamado'&&t.atendido_em;}),sugestoes:sug,avaliacoes:T.filter(function(t){return tkTipo(t)==='avaliacao';})},list=F[S.tk];
-  var h='<div class="kpis">'+kpi('Chamados abertos',ab.length,ab.length?'O mais antigo é de '+br(dkey(ab[ab.length-1].created_at)):'Ninguém esperando')+kpi('Atendidos',F.atendidos.length)+kpi('Nota do programa',notas.length?med.toLocaleString('pt-BR',{maximumFractionDigits:1})+' de 5':'—',notas.length?plural(notas.length,'avaliação','avaliações'):'Sem avaliações ainda')+kpi('Sugestões',sug.length)+'</div>';
-  h+='<div style="margin:14px 0">'+chips([['abertos','Abertos ('+ab.length+')'],['atendidos','Atendidos'],['sugestoes','Sugestões ('+sug.length+')'],['avaliacoes','Avaliações ('+F.avaliacoes.length+')']],S.tk,'tkf',1)+'</div>';
+  var h='<div class="kpis">'+kpi('Chamados abertos',ab.length,ab.length?'O mais antigo é de '+br(dkey(ab[ab.length-1].created_at)):'Ninguém esperando')+kpi('Finalizados',F.atendidos.length,resumoReg(F.atendidos))+kpi('Nota do programa',notas.length?med.toLocaleString('pt-BR',{maximumFractionDigits:1})+' de 5':'—',notas.length?plural(notas.length,'avaliação','avaliações'):'Sem avaliações ainda')+kpi('Sugestões',sug.length)+'</div>';
+  h+='<div style="margin:14px 0">'+chips([['abertos','Abertos ('+ab.length+')'],['atendidos','Finalizados ('+F.atendidos.length+')'],['sugestoes','Sugestões ('+sug.length+')'],['avaliacoes','Avaliações ('+F.avaliacoes.length+')']],S.tk,'tkf',1)+'</div>';
   if(D.tkSql)h+='<div class="note">Para responder por aqui falta um passo no banco. Rode o arquivo <b>suporte.sql</b> no Supabase e toque em atualizar.</div>';
+  if(S.tk==='atendidos')return h+vRegistro(list);
   return h+(list.length?list.slice(0,100).map(tkCard).join(''):'<div class="c">'+vazio(S.tk==='abertos'?'Nenhum chamado aberto':'Nada por aqui ainda')+'</div>');
 }
+/* registro dos atendimentos: cada finalização guarda data, solução e resultado; reabrir não apaga as anteriores */
+function regs(t){return D.regs.filter(function(g){return String(g.ticket_id)===String(t.id);});}   /* da mais antiga para a mais nova */
+function regAtual(t){var a=regs(t),u=a[a.length-1];return t.atendido_em&&u&&!u.reaberto_em?u:null;}
+function regSt(t){var g=regAtual(t);return !g?'sem':g.resolvido?'sim':'nao';}
+function regTag(t){var k=regSt(t);return '<span class="st '+({sim:'ok',nao:'bad'}[k]||'')+'">'+{sim:'Resolvido',nao:'Não resolvido',sem:'Sem registro'}[k]+'</span>';}
+function resumoReg(L){var s=L.filter(function(t){return regSt(t)==='sim';}).length,n=L.filter(function(t){return regSt(t)==='nao';}).length;return s+n?plural(s,'resolvido','resolvidos')+', '+plural(n,'não resolvido','não resolvidos'):'';}
+function regLista(){
+  var q=S.tq.trim().toLowerCase();
+  return D.tickets.filter(function(t){if(tkTipo(t)!=='chamado'||!t.atendido_em||(S.rg!=='todos'&&regSt(t)!==S.rg))return false;
+    var c=clienteDe(t);return !q||[t.ref,t.email,t.assunto,t.mensagem,c&&c.nome].concat(regs(t).map(function(g){return g.solucao;})).join(' ').toLowerCase().indexOf(q)>=0;})
+    .sort(function(a,b){return new Date(b.atendido_em)-new Date(a.atendido_em);});
+}
+function vRegistro(todos){
+  if(D.rgSql)return '<div class="note">Para registrar a solução dos atendimentos falta um passo no banco. Rode de novo o arquivo <b>suporte.sql</b> no Supabase e toque em atualizar.</div>'+(todos.length?todos.slice(0,100).map(tkCard).join(''):'<div class="c">'+vazio('Nada por aqui ainda')+'</div>');
+  if(!todos.length)return '<div class="c">'+vazio('Nenhum atendimento finalizado','Quando você finalizar um chamado, ele fica registrado aqui.')+'</div>';
+  var L=regLista(),n=function(k){return todos.filter(function(t){return regSt(t)===k;}).length;},f=[['todos','Todos ('+todos.length+')'],['sim','Resolvidos ('+n('sim')+')'],['nao','Não resolvidos ('+n('nao')+')']];
+  if(n('sem')||S.rg==='sem')f.push(['sem','Sem registro ('+n('sem')+')']);
+  return '<div class="bar"><div class="search">'+ico('buscar')+'<input id="tq" type="search" aria-label="Buscar atendimento" placeholder="Cliente, assunto, número ou solução" value="'+esc(S.tq)+'"></div>'+btn('Exportar planilha','csvreg','','s','baixar')+'</div>'+chips(f,S.rg,'rgf',1)+
+    '<section class="c tb0" style="margin-top:14px"><table><thead><tr><th>Atendimento</th><th>Resultado</th><th>Solução</th><th>Finalizado em</th></tr></thead><tbody>'+(L.length?L.slice(0,200).map(function(t){var c=clienteDe(t),g=regAtual(t),v=esc(t.id);
+      return '<tr class="row" data-a="regver" data-v="'+v+'"><td><button class="nm" data-a="regver" data-v="'+v+'">'+esc(tkAssunto(t))+'</button><small>'+esc((c?c.nome+' · ':'')+'#'+t.ref)+'</small></td><td class="rr">'+regTag(t)+'</td><td class="m"><div class="rgs">'+esc(g?g.solucao:'—')+'</div></td><td class="m rr num">'+fdate(t.atendido_em)+'</td></tr>';}).join(''):'<tr><td colspan="4" class="full">'+vazio('Nenhum atendimento encontrado','Confira a busca ou troque o filtro.')+'</td></tr>')+'</tbody></table></section>'+
+    (L.length>200?'<p class="mut sm" style="margin-top:8px">Mostrando os 200 mais recentes. Use a busca para achar os outros.</p>':'');
+}
+function regHist(a){return a.map(function(g){return '<div class="tkr"><small>'+(g.resolvido?'Resolvido':'Não resolvido')+' · finalizado em '+fdate(g.finalizado_em)+(g.reaberto_em?' · reaberto em '+fdate(g.reaberto_em):'')+'</small><p class="tkm">'+esc(g.solucao)+'</p></div>';}).join('');}
+function respHtml(t){return (t.respostas||[]).map(function(r){return '<div class="tkr"><small>Você respondeu '+(CANAL[r.canal]||'')+' · '+fdate(r.em)+'</small><p class="tkm">'+esc(r.texto)+'</p></div>';}).join('');}
+function regVer(id){
+  var t=tkDe(id);if(!t)return;var c=clienteDe(t),g=regAtual(t),ant=regs(t).filter(function(x){return x!==g;}),i=c?ROWS.indexOf(c):-1,rs=respHtml(t);
+  var kv=[['Resultado',regTag(t)],['Cliente',esc(c?c.nome:'—')],['E-mail',esc(t.email||'—')],['Número','#'+esc(t.ref)],['Aberto em',fdate(t.created_at)],['Finalizado em',fdate(t.atendido_em)]];
+  modal(tkAssunto(t),kv.map(function(x){return '<div class="kv"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>';}).join('')+
+    '<h3>Solução</h3>'+(g?'<p class="tkm">'+esc(g.solucao)+'</p>':'<p class="mut sm">Este atendimento foi finalizado sem registrar a solução.</p>')+
+    '<div class="acts">'+btn('Reabrir atendimento','tkabre',t.id,'s p')+btn(g?'Corrigir registro':'Registrar solução','fim',t.id,'s')+(i>=0?btn('Ver cliente','detail',i,'s'):'')+'</div>'+
+    '<h3>Mensagem do cliente</h3><p class="tkm">'+esc(t.mensagem)+'</p>'+(rs?'<h3>Respostas enviadas</h3>'+rs:'')+(ant.length?'<h3>Finalizações anteriores</h3>'+regHist(ant):''));
+}
+function tkDe(id){return D.tickets.filter(function(x){return String(x.id)===String(id);})[0];}
+/* finaliza um chamado aberto ou corrige o registro de um já finalizado */
+function fimForm(id){
+  var t=tkDe(id);if(!t)return;var g=regAtual(t),rs=t.respostas||[],sol=g?g.solucao:!t.atendido_em&&rs.length?rs[rs.length-1].texto:'',op=function(v,n){return '<option value="'+v+'"'+(g&&(g.resolvido?'sim':'nao')===v?' selected':'')+'>'+n+'</option>';};
+  closeM(true);
+  modal(t.atendido_em?(g?'Corrigir registro':'Registrar solução'):'Finalizar atendimento','<p class="mut sm">'+esc(tkAssunto(t))+' · #'+esc(t.ref)+'</p><label for="fr">O problema foi resolvido?</label><select id="fr"><option value="">Escolha</option>'+op('sim','Sim, resolvido')+op('nao','Não foi resolvido')+'</select>'+
+    '<label for="fso">Solução ou motivo</label><textarea id="fso" rows="5" maxlength="2000" placeholder="O que foi feito, ou por que não deu para resolver">'+esc(sol)+'</textarea><p class="mut sm" style="margin-top:8px">Só você vê este registro.'+(t.atendido_em?'':' A data de hoje é gravada sozinha, e dá para reabrir depois.')+'</p><div class="err" id="ne" role="alert"></div><div class="acts end">'+btn('Voltar','close')+btn(t.atendido_em?'Salvar':'Finalizar','fimok',t.id,'p')+'</div>');
+}
+function rpc(nome,corpo){return api('/rest/v1/rpc/'+nome,{method:'POST',body:JSON.stringify(corpo)}).then(function(r){if(r.status===401)return Promise.reject('login');if(!r.ok)throw new Error((r.json&&r.json.message)||'HTTP '+r.status);});}
 var CANAL={app:'pelo programa',telegram:'pelo Telegram',whatsapp:'pelo WhatsApp',email:'por e-mail'},RASC={},RESP_ON=false;   /* RASC: o que está sendo escrito em cada chamado */
 function tkCard(t){
   var cli=clienteDe(t),i=cli?ROWS.indexOf(cli):-1,tipo=tkTipo(t),ch=tipo==='chamado',id=esc(t.id),rs=t.respostas||[],pode=tipo!=='avaliacao'&&!D.tkSql,campo=pode&&((ch&&!t.atendido_em)||S.resp===String(t.id));
   var semTg=D.tg&&D.tg.indexOf(t.user_id)<0;
-  return '<article class="c tk"><div class="ch2" style="margin-bottom:4px"><h2 style="overflow-wrap:anywhere;min-width:0">'+esc(tkAssunto(t))+'</h2><span class="mut sm num">#'+esc(t.ref)+' · '+fdate(t.created_at)+'</span></div><p class="tkm">'+esc(t.mensagem)+'</p><p class="mut sm" style="margin-top:6px;overflow-wrap:anywhere">'+esc((cli?cli.nome+' · ':'')+(t.email||''))+'</p>'+
-    rs.map(function(r){return '<div class="tkr"><small>Você respondeu '+(CANAL[r.canal]||'')+' · '+fdate(r.em)+'</small><p class="tkm">'+esc(r.texto)+'</p></div>';}).join('')+
+  return '<article class="c tk"><div class="ch2" style="margin-bottom:4px"><h2 style="overflow-wrap:anywhere;min-width:0">'+esc(tkAssunto(t))+'</h2>'+(ch&&!t.atendido_em&&rs.length?'<span class="st info">Respondido, falta finalizar</span>':'')+'<span class="mut sm num">#'+esc(t.ref)+' · '+fdate(t.created_at)+'</span></div><p class="tkm">'+esc(t.mensagem)+'</p><p class="mut sm" style="margin-top:6px;overflow-wrap:anywhere">'+esc((cli?cli.nome+' · ':'')+(t.email||''))+'</p>'+
+    regHist(regs(t))+respHtml(t)+
     (campo?'<label for="rs-'+id+'">Sua resposta</label><textarea id="rs-'+id+'" data-r="'+id+'" maxlength="2000" rows="4" placeholder="Escreva aqui e escolha por onde enviar">'+esc(RASC[t.id]||'')+'</textarea><div class="acts tkenv">'+
       btn('Enviar pelo programa','respapp',t.id,'s p')+(cli&&zap(cli)?btn('WhatsApp','respwhatsapp',t.id,'s'):'')+(semTg?'':btn('Telegram','resptelegram',t.id,'s'))+(t.email?btn('E-mail','respemail',t.id,'s'):'')+
       '</div><p class="mut sm" style="margin-top:8px">Por qualquer opção, o cliente também vê a resposta na aba Suporte do programa.'+(semTg?' Ele não conectou o Telegram.':'')+(cli&&zap(cli)?'':' Não há WhatsApp no cadastro.')+'</p>':'')+
-    '<div class="acts">'+(pode&&!campo?btn(rs.length?'Responder de novo':'Responder','respabre',t.id,'s'+(rs.length?'':' p')):'')+(ch&&!t.atendido_em?btn('Marcar como atendido','tkok',t.id,'s'):'')+(i>=0?btn('Ver cliente','detail',i,'s'):'')+(ch&&t.atendido_em?btn('Reabrir','tkabre',t.id,'s'):'')+'</div></article>';
+    '<div class="acts">'+(pode&&!campo?btn(rs.length?'Responder de novo':'Responder','respabre',t.id,'s'+(rs.length?'':' p')):'')+(ch&&!t.atendido_em?(D.rgSql?btn('Marcar como atendido','tkok',t.id,'s'):btn('Finalizar atendimento','fim',t.id,'s'+(rs.length?' p':''))):'')+(i>=0?btn('Ver cliente','detail',i,'s'):'')+(ch&&t.atendido_em?btn('Reabrir','tkabre',t.id,'s'):'')+'</div></article>';
 }
 function admSup(metodo,corpo){return tok().then(function(t){
   if(!CFG.api)throw new Error('falta o endereço do servidor no config.js');
@@ -591,7 +635,7 @@ function ir(t){S.tab=t;document.body.classList.remove('menu-open');if(location.h
 var A={
   menu:function(){document.body.classList.toggle('menu-open');},
   theme:function(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('fg-theme',t);}catch(e){}render();},
-  logout:function(){setSess(null);RASC={};S.resp='';CEN={st:null,cod:null,erro:'',indo:false};D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],tkErro:0};ROWS=[];loginView();},
+  logout:function(){setSess(null);RASC={};S.resp='';CEN={st:null,cod:null,erro:'',indo:false};D={orders:[],licenses:[],events:[],notes:[],users:[],tickets:[],regs:[],tkErro:0};ROWS=[];loginView();},
   reload:function(){CEN.st=null;CEN.erro='';return done('Dados atualizados');},
   cenver:function(){return cenLer().then(render);},
   cengera:function(){return cen('POST').then(function(j){CEN.cod=j;return cenLer();}).then(render);},
@@ -619,7 +663,14 @@ var A={
   respwhatsapp:function(v){return responder(v,'whatsapp');},
   respemail:function(v){return responder(v,'email');},
   tkok:function(v){return patch('support_tickets',v,{atendido_em:new Date().toISOString()}).then(function(){return done('Chamado atendido');});},
-  tkabre:function(v){return patch('support_tickets',v,{atendido_em:null}).then(function(){return done('Chamado reaberto');});},
+  tkabre:function(v){return (D.rgSql?patch('support_tickets',v,{atendido_em:null}):rpc('reabrir_chamado',{p_id:v})).then(function(){S.tk='abertos';return done('Atendimento reaberto. Ele voltou para Abertos');});},
+  regver:regVer,
+  rgf:function(v){S.rg=v;render();},
+  fim:fimForm,
+  fimok:function(v){var t=tkDe(v),g=regAtual(t),res=val('fr'),sol=val('fso').trim();
+    if(!res)return falta('Escolha se foi resolvido ou não.');if(!sol)return falta('Escreva a solução ou o motivo.');
+    return (g?patch('support_registros',g.id,{resolvido:res==='sim',solucao:sol}):rpc('finalizar_chamado',{p_id:v,p_resolvido:res==='sim',p_solucao:sol})).then(function(){delete RASC[v];S.resp='';return done(g?'Registro corrigido':'Atendimento registrado em Finalizados');});},
+  csvreg:function(){csv('atendimentos-'+HOJE()+'.csv',[['Número','Cliente','E-mail','Assunto','Mensagem','Aberto em','Finalizado em','Resultado','Solução','Vezes reaberto']].concat(regLista().map(function(t){var c=clienteDe(t),g=regAtual(t);return [t.ref,c?c.nome:'',t.email||'',tkAssunto(t),t.mensagem,fdate(t.created_at),fdate(t.atendido_em),{sim:'Resolvido',nao:'Não resolvido',sem:'Sem registro'}[regSt(t)],g?g.solucao:'',regs(t).filter(function(x){return x.reaberto_em;}).length];})));},
   crialic:function(v){var r=ROWS[v],k=newKey();
     return api('/rest/v1/licenses',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({chave:k,order_id:r.o.id,email:r.o.email||null,nome:r.o.nome||null})}).then(function(x){
       if(x.status===409)return done('Esta venda já tinha licença');if(!x.ok)throw new Error('HTTP '+x.status);
@@ -685,7 +736,7 @@ document.addEventListener('submit',function(e){
       if(a.json!==true)return loginView('Esta conta não tem acesso de administrador.',em);
       setSess(r.json,em);return boot();});}).catch(function(){loginView('Sem conexão.',em);});
 });
-document.addEventListener('input',function(e){if(e.target.dataset.r)RASC[e.target.dataset.r]=e.target.value;if(e.target.id==='q'){S.q=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos);}});
+document.addEventListener('input',function(e){if(e.target.dataset.r)RASC[e.target.dataset.r]=e.target.value;if(e.target.id==='q'||e.target.id==='tq'){S[e.target.id]=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById(e.target.id);q.focus();q.setSelectionRange(pos,pos);}});
 document.addEventListener('keydown',function(e){
   var os=document.querySelectorAll('.ov'),o=os[os.length-1];
   if(e.key==='Escape'){if(o)closeM();else document.body.classList.remove('menu-open');}

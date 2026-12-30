@@ -489,9 +489,9 @@ async function handleAdminSuporte(req, env, json) {
     const st = await tgSend(token, p.chat_id, '💬 <b>Resposta do suporte — Fine Gestor</b>\nChamado #' + esc(t.ref) + ': ' + esc(titulo) + '\n\n' + esc(texto) + '\n\n<i>Este robô não lê respostas. Para falar com a gente, abra Suporte no programa.</i>');
     if (st !== 200) { console.log('resposta do suporte: Telegram HTTP', st); return json({ error: st === 403 ? 'O cliente bloqueou o robô no Telegram.' : 'O Telegram não aceitou a mensagem.' }, 502); }
   }
-  const agora = new Date().toISOString();
+  const agora = new Date().toISOString();   /* chamado continua aberto até o administrador finalizar com a solução; sugestão respondida está concluída */
   const resposta = { id: crypto.randomUUID(), canal, texto, em: agora };
-  const up = await sb('/support_tickets?select=id&id=eq.' + id, 'PATCH', { respostas: [...(Array.isArray(t.respostas) ? t.respostas : []), resposta], atendido_em: agora }, 'return=representation').catch(() => null);
+  const up = await sb('/support_tickets?select=id&id=eq.' + id, 'PATCH', { respostas: [...(Array.isArray(t.respostas) ? t.respostas : []), resposta], ...(lerChamado(t).tipo ? { atendido_em: agora } : {}) }, 'return=representation').catch(() => null);
   if (!up || !up.ok || !(await up.json()).length) {
     console.log('ERRO: resposta do suporte não guardada, HTTP', up && up.status);
     return json({ error: canal === 'telegram' ? 'A mensagem saiu no Telegram, mas não ficou guardada no chamado.' : 'A resposta não foi guardada. Tente de novo.' }, 502);
@@ -846,7 +846,7 @@ async function retratoCentral(env, sb) {
     tudoSb(sb, '/orders?select=*&order=created_at.desc,id.desc'),
     tudoSb(sb, '/licenses?select=*&order=created_at.desc,id.desc'),
     tudoSb(sb, '/events?select=order_id,kind,at&kind=in.(pago,reembolsado)&order=at.desc'),
-    opcional('support_tickets', sbOk(sb('/support_tickets?select=id,email,assunto,mensagem,created_at,atendido_em&order=created_at.desc&limit=300'))),
+    opcional('support_tickets', sbOk(sb('/support_tickets?select=id,email,assunto,mensagem,created_at,atendido_em,respostas&order=created_at.desc&limit=300'))),
     opcional('contas de acesso', contas()),
   ]);
   const quando = { pago: new Map(), reembolsado: new Map() };
@@ -872,7 +872,7 @@ async function retratoCentral(env, sb) {
     notasAviso: semNota ? (semNota === 1 ? '1 venda paga ainda está' : semNota + ' vendas pagas ainda estão') + ' sem nota registrada. Registre no painel do Fine Gestor.' : '',
     cancelamentos: pedidos.filter((o) => o.status === 'reembolsado').map((o) => ({ id: o.id, cliente: nome(o), plano: 'licença única (reembolso)', pedidoEm: quando.reembolsado.get(o.id) || o.created_at, acessoAte: null, concluido: true })),
     opinioes: lidos.filter((t) => t.tipo).slice(0, 100).map((t) => ({ id: String(t.id), cliente: t.email || 'Cliente', tipo: t.tipo, titulo: t.titulo, texto: t.mensagem || '', nota: t.nota, situacao: t.atendido_em ? 'concluida' : 'nova', em: t.created_at })),
-    chamados: lidos.filter((t) => !t.tipo && !t.atendido_em).slice(0, 100).map((t) => ({ id: String(t.id), cliente: t.email || 'Cliente', assunto: t.titulo, prioridade: 'normal', em: t.created_at, esperaResposta: true })),
+    chamados: lidos.filter((t) => !t.tipo && !t.atendido_em).slice(0, 100).map((t) => ({ id: String(t.id), cliente: t.email || 'Cliente', assunto: t.titulo, prioridade: 'normal', em: t.created_at, esperaResposta: !(t.respostas || []).length })),
     /* o programa só guarda o último acesso de cada conta, sem aparelho nem rede */
     acessos: usuarios.filter((u) => u.last_sign_in_at).sort((a, b) => Date.parse(b.last_sign_in_at) - Date.parse(a.last_sign_in_at)).slice(0, 100).map((u) => ({ id: u.id, email: u.email || '', rede: '', aparelho: '', evento: 'login', em: u.last_sign_in_at })),
     pendencias,
